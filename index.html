@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI狼人杀观察游戏</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- DaisyUI -->
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@4.4.0/dist/full.min.css" rel="stylesheet" type="text/css" />
+    <!-- Alpine.js -->
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Faker.js for demo data -->
+    <script src="https://unpkg.com/@faker-js/faker@8.0.0/dist/faker.min.js"></script>
+    <!-- 增强视觉特效CSS -->
+    <link rel="stylesheet" href="css/werewolf-effects.css">
+    <!-- 响应式布局CSS -->
+    <link rel="stylesheet" href="css/responsive.css">
+    <!-- 自定义样式 -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="enhanced-stars-bg">
+    <!-- 粒子效果背景 -->
+    <div class="particle-container" id="particleContainer"></div>
+    
+    <div x-data="werewolfGame()" class="min-h-screen flex flex-col">
+        <!-- 顶部导航栏 -->
+        <nav class="navbar bg-slate-900/80 backdrop-blur-sm border-b border-slate-700/50 sticky top-0 z-50">
+            <div class="navbar-start">
+                <div class="dropdown">
+                    <div tabindex="0" role="button" class="btn btn-ghost lg:hidden">
+                        <i class="fas fa-bars text-lg"></i>
+                    </div>
+                    <ul tabindex="0" class="menu menu-sm dropdown-content mt-3 z-[1] p-2 shadow bg-slate-800 rounded-box w-52">
+                        <li><a @click="currentPage = 'config'" :class="{'active': currentPage === 'config'}">
+                            <i class="fas fa-cog"></i> 模型配置
+                        </a></li>
+                        <li><a @click="currentPage = 'game'" :class="{'active': currentPage === 'game'}">
+                            <i class="fas fa-play-circle"></i> 开始游戏
+                        </a></li>
+                        <li><a @click="currentPage = 'history'" :class="{'active': currentPage === 'history'}">
+                            <i class="fas fa-history"></i> 历史记录
+                        </a></li>
+                    </ul>
+                </div>
+                <a class="btn btn-ghost text-xl text-yellow-400">
+                    <i class="fas fa-moon mr-2"></i>
+                    AI狼人杀观察
+                </a>
+            </div>
+            
+            <div class="navbar-center hidden lg:flex">
+                <ul class="menu menu-horizontal px-1">
+                    <li><a @click="currentPage = 'config'" :class="{'active': currentPage === 'config'}" class="btn btn-ghost">
+                        <i class="fas fa-cog mr-1"></i> 模型配置
+                    </a></li>
+                    <li><a @click="currentPage = 'game'" :class="{'active': currentPage === 'game'}" class="btn btn-ghost">
+                        <i class="fas fa-play-circle mr-1"></i> 开始游戏
+                    </a></li>
+                    <li><a @click="currentPage = 'history'" :class="{'active': currentPage === 'history'}" class="btn btn-ghost">
+                        <i class="fas fa-history mr-1"></i> 历史记录
+                    </a></li>
+                </ul>
+            </div>
+            
+            <div class="navbar-end">
+                <div class="flex items-center space-x-2">
+                    <div class="enhanced-moon-phase"></div>
+                    <span x-text="gamePhase" class="text-sm text-gray-300"></span>
+                </div>
+            </div>
+        </nav>
+
+        <!-- 主内容区域 -->
+        <main class="flex-1 container mx-auto px-4 py-6">
+            <!-- 模型配置页面 -->
+            <div x-show="currentPage === 'config'" x-transition class="space-y-6">
+                <div class="text-center mb-8">
+                    <h1 class="text-4xl font-bold text-yellow-400 mb-2">AI模型配置</h1>
+                    <p class="text-gray-300">第一步：配置并测试您的AI模型供应商。第二步：为角色分配已测试成功的模型。</p>
+                </div>
+
+                <!-- Tab切换 -->
+                <div role="tablist" class="tabs tabs-boxed bg-slate-800/50">
+                    <a role="tab" class="tab" :class="{'tab-active': configTab === 'providers'}" @click="configTab = 'providers'">
+                        <i class="fas fa-server mr-2"></i>模型供应商配置
+                    </a>
+                    <a role="tab" class="tab" :class="{'tab-active': configTab === 'roles'}" @click="configTab = 'roles'">
+                        <i class="fas fa-users-cog mr-2"></i>角色模型分配
+                    </a>
+                </div>
+
+                <!-- Tab 1: 模型供应商配置 -->
+                <div x-show="configTab === 'providers'" class="space-y-6">
+                    <div class="card bg-slate-800/50 backdrop-blur shadow-xl border border-slate-700/50">
+                        <div class="card-body">
+                            <h2 class="card-title text-yellow-400">添加新的模型供应商</h2>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="form-control">
+                                    <label class="label"><span class="label-text">API供应商</span></label>
+                                    <select x-model="newProvider.provider" class="select select-bordered">
+                                        <option value="deepseek">DeepSeek</option>
+                                        <option value="doubao">豆包</option>
+                                        <option value="kimi">Kimi</option>
+                                        <option value="chatgpt">ChatGPT</option>
+                                        <option value="other">其他</option>
+                                    </select>
+                                </div>
+                                <div class="form-control">
+                                    <label class="label"><span class="label-text">API模型名称</span></label>
+                                    <input x-model="newProvider.modelName" type="text" placeholder="例如: deepseek-chat" class="input input-bordered" />
+                                </div>
+                                <div class="form-control col-span-1 md:col-span-2">
+                                    <label class="label"><span class="label-text">API地址</span></label>
+                                    <input x-model="newProvider.apiUrl" type="text" placeholder="https://api.deepseek.com" class="input input-bordered" />
+                                </div>
+                                <div class="form-control col-span-1 md:col-span-2">
+                                    <label class="label"><span class="label-text">API密钥</span></label>
+                                    <input x-model="newProvider.apiKey" type="password" placeholder="输入您的API密钥" class="input input-bordered" />
+                                </div>
+                            </div>
+                            <div class="card-actions justify-end mt-4">
+                                <button @click="addProvider" class="btn btn-primary">
+                                    <i class="fas fa-plus mr-2"></i>添加到列表
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="table w-full bg-slate-800/50 backdrop-blur">
+                            <thead>
+                                <tr>
+                                    <th>供应商</th>
+                                    <th>模型名称</th>
+                                    <th>API地址</th>
+                                    <th>状态</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template x-for="p in llmProviders" :key="p.id">
+                                    <tr>
+                                        <td x-text="p.provider"></td>
+                                        <td x-text="p.modelName"></td>
+                                        <td class="max-w-xs truncate" x-text="p.apiUrl"></td>
+                                        <td>
+                                            <span class="badge" :class="{
+                                                'badge-info': p.status === 'untested',
+                                                'badge-success': p.status === 'success',
+                                                'badge-error': p.status === 'error'
+                                            }" x-text="p.status"></span>
+                                        </td>
+                                        <td class="space-x-2">
+                                            <button @click="testProvider(p.id)" class="btn btn-ghost btn-sm">
+                                                <i class="fas fa-plug"></i>
+                                            </button>
+                                            <button @click="deleteProvider(p.id)" class="btn btn-ghost btn-sm text-red-500">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tab 2: 角色模型分配 -->
+                <div x-show="configTab === 'roles'" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- 角色卡片将在这里生成 -->
+                    <template x-for="player in players" :key="player.name">
+                        <div class="card bg-slate-800/50 backdrop-blur shadow-xl border hover-card" :class="{
+                            'border-red-500/30': player.role.includes('werewolf'),
+                            'border-blue-500/30': player.role.includes('seer'),
+                            'border-purple-500/30': player.role.includes('witch'),
+                            'border-green-500/30': player.role.includes('villager')
+                        }">
+                            <div class="card-body">
+                                <div class="flex items-center mb-4">
+                                    <div class="avatar">
+                                        <div class="w-16 rounded-full ring ring-offset-base-100 ring-offset-2" :class="{
+                                            'ring-red-500': player.role.includes('werewolf'),
+                                            'ring-blue-500': player.role.includes('seer'),
+                                            'ring-purple-500': player.role.includes('witch'),
+                                            'ring-green-500': player.role.includes('villager')
+                                        }">
+                                            <img :src="player.avatar" :alt="player.name" />
+                                        </div>
+                                    </div>
+                                    <div class="ml-4">
+                                        <h2 class="card-title" :class="{
+                                            'text-red-400': player.role.includes('werewolf'),
+                                            'text-blue-400': player.role.includes('seer'),
+                                            'text-purple-400': player.role.includes('witch'),
+                                            'text-green-400': player.role.includes('villager')
+                                        }">
+                                            <i class="fas role-icon" :class="{
+                                                'fa-wolf-pack-battalion': player.role.includes('werewolf'),
+                                                'fa-eye': player.role.includes('seer'),
+                                                'fa-flask': player.role.includes('witch'),
+                                                'fa-user': player.role.includes('villager')
+                                            }"></i>
+                                            <span x-text="player.name"></span>
+                                        </h2>
+                                        <p class="text-sm text-gray-400" x-text="getRoleDescription(player.role)"></p>
+                                    </div>
+                                </div>
+                                
+                                <div class="form-control">
+                                    <label class="label">
+                                        <span class="label-text">选择已配置的AI模型</span>
+                                    </label>
+                                    <select x-model="player.assignedModel" class="select select-bordered select-sm">
+                                        <option value="">不使用AI</option>
+                                        <template x-for="p in successfulProviders" :key="p.id">
+                                            <option :value="p.id" x-text="`${p.provider} - ${p.modelName}`"></option>
+                                        </template>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+            <!-- 游戏主界面 -->
+            <div x-show="currentPage === 'game'" x-transition class="space-y-6">
+                <!-- 游戏状态栏 -->
+                <div class="bg-slate-800/50 backdrop-blur rounded-lg p-4 border border-slate-700/50">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-6">
+                            <div class="flex items-center">
+                                <div class="enhanced-moon-phase mr-3"></div>
+                                <div>
+                                    <div class="text-lg font-bold text-yellow-400" x-text="gamePhase"></div>
+                                    <div class="text-sm text-gray-400" x-text="roundInfo"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="divider divider-horizontal"></div>
+                            
+                            <div class="stats bg-transparent">
+                                <div class="stat place-items-center">
+                                    <div class="stat-title text-gray-400">存活</div>
+                                    <div class="stat-value text-green-400" x-text="alivePlayers"></div>
+                                </div>
+                                <div class="stat place-items-center">
+                                    <div class="stat-title text-gray-400">回合</div>
+                                    <div class="stat-value text-blue-400" x-text="currentRound"></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="text-right">
+                            <div class="text-lg font-bold text-yellow-400" x-text="currentTime"></div>
+                            <div class="text-sm text-gray-400">游戏时间</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 圆桌游戏区域 -->
+                <div class="flex flex-col lg:flex-row gap-6">
+                    <!-- 左侧圆桌 -->
+                    <div class="lg:w-2/3">
+                        <div class="relative flex items-center justify-center min-h-[500px]">
+                            <div class="enhanced-round-table relative">
+                                <!-- 6个玩家席位 -->
+                                <template x-for="(player, index) in players" :key="index">
+                                    <div class="enhanced-player-seat" :class="{'enhanced-eliminated': !player.alive}">
+                                        <div class="flex flex-col items-center">
+                                            <div class="avatar mb-2">
+                                                <div class="w-20 h-20 rounded-full role-avatar" 
+                                                     :class="player.role">
+                                                    <img :src="player.avatar" :alt="player.name" />
+                                                </div>
+                                            </div>
+                                            <div class="text-center">
+                                                <div class="text-sm font-bold" :class="{
+                                                    'text-red-400': player.role === 'werewolf',
+                                                    'text-blue-400': player.role === 'seer',
+                                                    'text-purple-400': player.role === 'witch', 
+                                                    'text-green-400': player.role === 'villager'
+                                                }" x-text="player.name"></div>
+                                                <i class="text-xs" :class="{
+                                                    'fas fa-wolf-pack-battalion text-red-400': player.role === 'werewolf',
+                                                    'fas fa-eye text-blue-400': player.role === 'seer',
+                                                    'fas fa-flask text-purple-400': player.role === 'witch',
+                                                    'fas fa-user text-green-400': player.role === 'villager'
+                                                }"></i>
+                                            </div>
+                                            <!-- 状态指示器 -->
+                                            <div class="mt-1 status-indicator" :class="{'speaking': player.alive && player.speaking, 'dead': !player.alive}">
+                                                <div x-show="player.alive && player.speaking" class="enhanced-pulse-glow">
+                                                    <i class="fas fa-microphone text-yellow-400"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 右侧信息面板 -->
+                    <div class="lg:w-1/3">
+                        <!-- 发言记录 -->
+                        <div class="bg-slate-800/50 backdrop-blur rounded-lg border border-slate-700/50 h-96 flex flex-col">
+                            <div class="p-4 border-b border-slate-700/50">
+                                <h3 class="text-lg font-bold text-yellow-400">
+                                    <i class="fas fa-comments mr-2"></i>
+                                    发言记录
+                                </h3>
+                            </div>
+                            <div class="flex-1 overflow-y-auto p-4 space-y-2" id="chatLog">
+                                <template x-for="(message, index) in chatLog" :key="index">
+                                    <div class="enhanced-chat-bubble" :class="{'ai': message.type === 'ai', 'system': message.type === 'system'}">
+                                        <div class="flex items-start space-x-2">
+                                            <div class="avatar avatar-xs">
+                                                <div class="w-6 h-6 rounded-full">
+                                                    <img x-show="message.type === 'ai'" :src="message.avatar" />
+                                                    <i x-show="message.type === 'system'" class="fas fa-cog text-yellow-400"></i>
+                                                </div>
+                                            </div>
+                                            <div class="flex-1">
+                                                <div class="text-xs text-gray-400 mb-1">
+                                                    <span x-text="message.name"></span>
+                                                    <span x-text="message.time" class="ml-2"></span>
+                                                </div>
+                                                <div class="text-sm" x-text="message.content"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                        
+                        <!-- 事件通知 -->
+                        <div class="bg-slate-800/50 backdrop-blur rounded-lg border border-slate-700/50 mt-4 p-4">
+                            <h3 class="text-lg font-bold text-yellow-400 mb-3">
+                                <i class="fas fa-bell mr-2"></i>
+                                关键事件
+                            </h3>
+                            <div class="space-y-2">
+                                <template x-for="(event, index) in recentEvents" :key="index">
+                                    <div class="alert" :class="{
+                                        'alert-error': event.type === 'death',
+                                        'alert-warning': event.type === 'action',
+                                        'alert-info': event.type === 'phase'
+                                    }">
+                                        <i :class="{
+                                            'fas fa-skull': event.type === 'death',
+                                            'fas fa-magic': event.type === 'action', 
+                                            'fas fa-clock': event.type === 'phase'
+                                        }"></i>
+                                        <span x-text="event.message"></span>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 控制面板 -->
+                <div class="bg-slate-800/50 backdrop-blur rounded-lg border border-slate-700/50 p-4">
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <div class="flex items-center space-x-2">
+                            <button @click="startGame()" :disabled="gameStarted" class="btn btn-success">
+                                <i class="fas fa-play mr-2"></i>
+                                开始游戏
+                            </button>
+                            <button @click="pauseGame()" :disabled="!gameStarted" class="btn btn-warning">
+                                <i class="fas fa-pause mr-2"></i>
+                                暂停
+                            </button>
+                            <button @click="resetGame()" class="btn btn-error">
+                                <i class="fas fa-redo mr-2"></i>
+                                重新开始
+                            </button>
+                        </div>
+                        
+                        <div class="flex items-center space-x-4">
+                            <div class="form-control">
+                                <label class="label">
+                                    <span class="label-text">游戏速度</span>
+                                </label>
+                                <input type="range" min="1" max="5" x-model="gameSpeed" class="range range-xs" />
+                            </div>
+                            
+                            <button @click="toggleSound()" class="btn btn-ghost" :class="{'btn-active': soundEnabled}">
+                                <i :class="soundEnabled ? 'fas fa-volume-up' : 'fas fa-volume-mute'" class="mr-2"></i>
+                                <span x-text="soundEnabled ? '音效开启' : '音效关闭'"></span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 历史记录页面 -->
+            <div x-show="currentPage === 'history'" x-transition class="space-y-6">
+                <div class="text-center mb-8">
+                    <h1 class="text-4xl font-bold text-yellow-400 mb-2">历史记录</h1>
+                    <p class="text-gray-300">查看过往游戏的详细记录</p>
+                </div>
+                
+                <!-- 对局列表 -->
+                <div class="grid gap-4">
+                    <template x-for="(game, index) in gameHistory" :key="index">
+                        <div class="card bg-slate-800/50 backdrop-blur shadow-xl border border-slate-700/50 hover-card">
+                            <div class="card-body">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <h2 class="card-title">
+                                            第 <span x-text="game.id"></span> 局游戏
+                                            <div class="badge" :class="{
+                                                'badge-error': game.winner === 'werewolf',
+                                                'badge-success': game.winner === 'villager'
+                                            }" x-text="game.winner === 'werewolf' ? '狼人胜利' : '村民胜利'"></div>
+                                        </h2>
+                                        <p class="text-gray-400">
+                                            <i class="fas fa-calendar mr-1"></i>
+                                            <span x-text="game.date"></span>
+                                            <i class="fas fa-clock ml-4 mr-1"></i>
+                                            持续 <span x-text="game.duration"></span> 分钟
+                                        </p>
+                                    </div>
+                                    <div class="card-actions">
+                                        <button class="btn btn-primary btn-sm">
+                                            <i class="fas fa-eye mr-1"></i>
+                                            查看详情
+                                        </button>
+                                        <button class="btn btn-ghost btn-sm">
+                                            <i class="fas fa-download mr-1"></i>
+                                            导出记录
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <!-- 游戏统计 -->
+                                <div class="stats shadow mt-4">
+                                    <div class="stat">
+                                        <div class="stat-title">总回合</div>
+                                        <div class="stat-value text-sm" x-text="game.rounds"></div>
+                                    </div>
+                                    <div class="stat">
+                                        <div class="stat-title">发言数</div>
+                                        <div class="stat-value text-sm" x-text="game.messages"></div>
+                                    </div>
+                                    <div class="stat">
+                                        <div class="stat-title">淘汰数</div>
+                                        <div class="stat-value text-sm" x-text="game.eliminations"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </main>
+
+        <!-- 底部状态栏 -->
+        <footer class="footer footer-center p-4 bg-slate-900/80 backdrop-blur text-base-content border-t border-slate-700/50">
+            <aside>
+                <p class="text-gray-400">
+                    AI狼人杀观察游戏 - 体验AI之间的精彩博弈
+                    <span class="ml-4">
+                        <i class="fas fa-wifi text-green-400"></i>
+                        已连接
+                    </span>
+                </p>
+            </aside>
+        </footer>
+    </div>
+
+    <script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,195 @@
+
+        /* 自定义深色主题配置 */
+        :root {
+            --werewolf-bg: #0f172a;
+            --werewolf-accent: #dc2626;
+            --werewolf-gold: #fbbf24;
+            --werewolf-silver: #6b7280;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            min-height: 100vh;
+        }
+        
+        /* 星空背景动画 */
+        .stars-bg {
+            background-image: 
+                radial-gradient(2px 2px at 20px 30px, #eee, transparent),
+                radial-gradient(2px 2px at 40px 70px, rgba(255,255,255,0.5), transparent),
+                radial-gradient(1px 1px at 90px 40px, #fff, transparent),
+                radial-gradient(1px 1px at 130px 80px, rgba(255,255,255,0.5), transparent);
+            background-repeat: repeat;
+            background-size: 200px 100px;
+            animation: sparkle 20s linear infinite;
+        }
+        
+        @keyframes sparkle {
+            from { background-position: 0 0; }
+            to { background-position: -200px 0; }
+        }
+        
+        /* 圆桌布局样式 */
+        .round-table {
+            width: 400px;
+            height: 400px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(30, 41, 59, 0.8) 0%, rgba(15, 23, 42, 0.9) 100%);
+            border: 2px solid rgba(251, 191, 36, 0.3);
+            box-shadow: 0 0 50px rgba(251, 191, 36, 0.1);
+        }
+        
+        /* 玩家席位定位 */
+        .player-seat {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            transform-origin: center;
+        }
+        
+        .player-seat:nth-child(1) { transform: rotate(0deg) translateY(-220px) rotate(0deg); }
+        .player-seat:nth-child(2) { transform: rotate(60deg) translateY(-220px) rotate(-60deg); }
+        .player-seat:nth-child(3) { transform: rotate(120deg) translateY(-220px) rotate(-120deg); }
+        .player-seat:nth-child(4) { transform: rotate(180deg) translateY(-220px) rotate(-180deg); }
+        .player-seat:nth-child(5) { transform: rotate(240deg) translateY(-220px) rotate(-240deg); }
+        .player-seat:nth-child(6) { transform: rotate(300deg) translateY(-220px) rotate(-300deg); }
+        
+        /* 角色图标样式 */
+        .role-icon {
+            filter: drop-shadow(0 0 8px currentColor);
+        }
+        
+        /* 淘汰特效 */
+        .eliminated {
+            filter: grayscale(100%) brightness(0.5);
+            position: relative;
+        }
+        
+        .eliminated::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, transparent 30%, rgba(220, 38, 38, 0.8) 49%, rgba(220, 38, 38, 0.8) 51%, transparent 70%);
+        }
+        
+        /* 月相动画 */
+        .moon-phase {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(90deg, #fbbf24 50%, transparent 50%);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .moon-phase::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 30px;
+            height: 60px;
+            background: #0f172a;
+            border-radius: 0 30px 30px 0;
+            transform-origin: left center;
+            animation: moonPhase 8s linear infinite;
+        }
+        
+        @keyframes moonPhase {
+            0% { transform: scaleX(1); }
+            50% { transform: scaleX(0); }
+            100% { transform: scaleX(1); }
+        }
+        
+        /* 对话气泡样式 */
+        .chat-bubble {
+            max-width: 80%;
+            margin: 0.5rem 0;
+            padding: 0.75rem 1rem;
+            border-radius: 1rem;
+            position: relative;
+        }
+        
+        .chat-bubble.ai {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            margin-left: 0;
+        }
+        
+        .chat-bubble.system {
+            background: rgba(251, 191, 36, 0.1);
+            border: 1px solid rgba(251, 191, 36, 0.3);
+            margin-left: auto;
+            margin-right: 0;
+        }
+        
+        /* 脉冲动画 */
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 5px currentColor; }
+            50% { box-shadow: 0 0 20px currentColor; }
+        }
+        
+        .pulse-glow {
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+        
+        /* 动态效果和音效相关动画 */
+        @keyframes phaseTransitionFade {
+            0% { opacity: 0; transform: scale(0.8); }
+            20% { opacity: 1; transform: scale(1.05); }
+            80% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0; transform: scale(0.8); }
+        }
+        
+        @keyframes actionEffect {
+            0% { 
+                opacity: 0; 
+                transform: translate(-50%, -50%) scale(0.5) rotate(-180deg); 
+            }
+            50% { 
+                opacity: 1; 
+                transform: translate(-50%, -50%) scale(1.2) rotate(0deg); 
+            }
+            100% { 
+                opacity: 0; 
+                transform: translate(-50%, -50%) scale(0.8) rotate(180deg); 
+            }
+        }
+        
+        .phase-transition-content {
+            text-align: center;
+            color: #fbbf24;
+            text-shadow: 0 0 30px currentColor;
+        }
+        
+        .phase-old {
+            opacity: 0.6;
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            animation: fadeOut 1s ease-out;
+        }
+        
+        .phase-new {
+            font-size: 2.5rem;
+            margin-top: 1rem;
+            animation: fadeIn 1s ease-in 1s both;
+        }
+        
+        .phase-arrow {
+            font-size: 3rem;
+            animation: pulse 0.5s ease-in-out infinite alternate;
+        }
+        
+        @keyframes fadeOut {
+            0% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0.3; transform: translateY(-20px); }
+        }
+        
+        @keyframes fadeIn {
+            0% { opacity: 0; transform: translateY(20px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+    

@@ -1,0 +1,440 @@
+/* AI狼人杀观察游戏 - 响应式布局和移动端适配 */
+
+/* 移动端优化 */
+@media (max-width: 640px) {
+    /* 导航栏适配 */
+    .navbar {
+        padding: 0.5rem 1rem;
+    }
+    
+    .navbar-center {
+        display: none !important;
+    }
+    
+    /* 月相动画缩小 */
+    .enhanced-moon-phase {
+        width: 40px !important;
+        height: 40px !important;
+    }
+    
+    .enhanced-moon-phase::before {
+        width: 20px !important;
+        height: 40px !important;
+        border-radius: 0 20px 20px 0 !important;
+    }
+    
+    /* 主内容区适配 */
+    .container {
+        padding: 0 1rem !important;
+    }
+    
+    /* 配置页面卡片适配 */
+    .grid-cols-1.md\\:grid-cols-2.lg\\:grid-cols-3 {
+        grid-template-columns: 1fr !important;
+        gap: 1rem !important;
+    }
+    
+    .card-body {
+        padding: 1rem !important;
+    }
+    
+    .card-title {
+        font-size: 1rem !important;
+    }
+    
+    /* 圆桌布局移动端适配 */
+    .enhanced-round-table {
+        width: 250px !important;
+        height: 250px !important;
+    }
+    
+    .enhanced-player-seat {
+        width: 60px !important;
+        height: 60px !important;
+    }
+    
+    .enhanced-player-seat:nth-child(1) { transform: rotate(0deg) translateY(-140px) rotate(0deg) !important; }
+    .enhanced-player-seat:nth-child(2) { transform: rotate(60deg) translateY(-140px) rotate(-60deg) !important; }
+    .enhanced-player-seat:nth-child(3) { transform: rotate(120deg) translateY(-140px) rotate(-120deg) !important; }
+    .enhanced-player-seat:nth-child(4) { transform: rotate(180deg) translateY(-140px) rotate(-180deg) !important; }
+    .enhanced-player-seat:nth-child(5) { transform: rotate(240deg) translateY(-140px) rotate(-240deg) !important; }
+    .enhanced-player-seat:nth-child(6) { transform: rotate(300deg) translateY(-140px) rotate(-300deg) !important; }
+    
+    .role-avatar {
+        width: 50px !important;
+        height: 50px !important;
+    }
+    
+    .w-20 {
+        width: 50px !important;
+        height: 50px !important;
+    }
+    
+    /* 游戏界面移动端布局 */
+    .flex-col.lg\\:flex-row {
+        flex-direction: column !important;
+    }
+    
+    .lg\\:w-2\\/3, .lg\\:w-1\\/3 {
+        width: 100% !important;
+    }
+    
+    /* 信息面板适配 */
+    .h-96 {
+        height: 200px !important;
+    }
+    
+    .enhanced-chat-bubble {
+        max-width: 95% !important;
+        padding: 0.75rem 1rem !important;
+        font-size: 0.875rem !important;
+    }
+    
+    /* 状态栏适配 */
+    .flex.items-center.justify-between {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 1rem !important;
+    }
+    
+    .flex.items-center.space-x-6 {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 0.5rem !important;
+    }
+    
+    .stats {
+        width: 100% !important;
+    }
+    
+    .stat {
+        min-width: auto !important;
+        padding: 0.5rem !important;
+    }
+    
+    /* 控制面板适配 */
+    .flex.flex-wrap.items-center.justify-between {
+        flex-direction: column !important;
+        gap: 1rem !important;
+    }
+    
+    .flex.items-center.space-x-2 {
+        flex-wrap: wrap !important;
+        gap: 0.5rem !important;
+    }
+    
+    .btn {
+        font-size: 0.875rem !important;
+        padding: 0.5rem 1rem !important;
+    }
+    
+    /* 历史记录页面适配 */
+    .card-body .flex.items-center.justify-between {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 1rem !important;
+    }
+    
+    .stats.shadow {
+        width: 100% !important;
+        margin-top: 1rem !important;
+    }
+    
+    .card-actions {
+        width: 100% !important;
+        justify-content: flex-start !important;
+    }
+    
+    /* 粒子效果移动端优化 */
+    .particle {
+        display: none !important;
+    }
+}
+
+/* 平板端适配 */
+@media (min-width: 641px) and (max-width: 1024px) {
+    /* 圆桌适中尺寸 */
+    .enhanced-round-table {
+        width: 350px !important;
+        height: 350px !important;
+    }
+    
+    .enhanced-player-seat {
+        width: 75px !important;
+        height: 75px !important;
+    }
+    
+    .enhanced-player-seat:nth-child(1) { transform: rotate(0deg) translateY(-190px) rotate(0deg) !important; }
+    .enhanced-player-seat:nth-child(2) { transform: rotate(60deg) translateY(-190px) rotate(-60deg) !important; }
+    .enhanced-player-seat:nth-child(3) { transform: rotate(120deg) translateY(-190px) rotate(-120deg) !important; }
+    .enhanced-player-seat:nth-child(4) { transform: rotate(180deg) translateY(-190px) rotate(-180deg) !important; }
+    .enhanced-player-seat:nth-child(5) { transform: rotate(240deg) translateY(-190px) rotate(-240deg) !important; }
+    .enhanced-player-seat:nth-child(6) { transform: rotate(300deg) translateY(-190px) rotate(-300deg) !important; }
+    
+    /* 配置页面2列布局 */
+    .grid-cols-1.md\\:grid-cols-2.lg\\:grid-cols-3 {
+        grid-template-columns: repeat(2, 1fr) !important;
+    }
+    
+    /* 游戏界面保持水平布局但调整比例 */
+    .lg\\:w-2\\/3 {
+        width: 60% !important;
+    }
+    
+    .lg\\:w-1\\/3 {
+        width: 40% !important;
+    }
+    
+    /* 月相动画中等尺寸 */
+    .enhanced-moon-phase {
+        width: 55px !important;
+        height: 55px !important;
+    }
+    
+    .enhanced-moon-phase::before {
+        width: 27.5px !important;
+        height: 55px !important;
+        border-radius: 0 27.5px 27.5px 0 !important;
+    }
+}
+
+/* 大屏幕优化 */
+@media (min-width: 1400px) {
+    /* 圆桌更大尺寸 */
+    .enhanced-round-table {
+        width: 500px !important;
+        height: 500px !important;
+    }
+    
+    .enhanced-player-seat {
+        width: 100px !important;
+        height: 100px !important;
+    }
+    
+    .enhanced-player-seat:nth-child(1) { transform: rotate(0deg) translateY(-280px) rotate(0deg) !important; }
+    .enhanced-player-seat:nth-child(2) { transform: rotate(60deg) translateY(-280px) rotate(-60deg) !important; }
+    .enhanced-player-seat:nth-child(3) { transform: rotate(120deg) translateY(-280px) rotate(-120deg) !important; }
+    .enhanced-player-seat:nth-child(4) { transform: rotate(180deg) translateY(-280px) rotate(-180deg) !important; }
+    .enhanced-player-seat:nth-child(5) { transform: rotate(240deg) translateY(-280px) rotate(-240deg) !important; }
+    .enhanced-player-seat:nth-child(6) { transform: rotate(300deg) translateY(-280px) rotate(-300deg) !important; }
+    
+    .w-20 {
+        width: 90px !important;
+        height: 90px !important;
+    }
+    
+    /* 容器最大宽度 */
+    .container {
+        max-width: 1400px !important;
+    }
+    
+    /* 配置页面4列布局 */
+    .grid-cols-1.md\\:grid-cols-2.lg\\:grid-cols-3 {
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 2rem !important;
+    }
+    
+    /* 信息面板更高 */
+    .h-96 {
+        height: 500px !important;
+    }
+}
+
+/* 横屏手机适配 */
+@media (max-width: 900px) and (orientation: landscape) {
+    /* 导航栏更紧凑 */
+    .navbar {
+        padding: 0.25rem 1rem !important;
+    }
+    
+    /* 主内容区减少间距 */
+    main {
+        padding: 1rem !important;
+    }
+    
+    /* 圆桌和游戏区域水平布局 */
+    .flex-col.lg\\:flex-row {
+        flex-direction: row !important;
+    }
+    
+    .lg\\:w-2\\/3 {
+        width: 65% !important;
+    }
+    
+    .lg\\:w-1\\/3 {
+        width: 35% !important;
+    }
+    
+    /* 圆桌适中尺寸 */
+    .enhanced-round-table {
+        width: 280px !important;
+        height: 280px !important;
+    }
+    
+    .enhanced-player-seat {
+        width: 50px !important;
+        height: 50px !important;
+    }
+    
+    .enhanced-player-seat:nth-child(1) { transform: rotate(0deg) translateY(-155px) rotate(0deg) !important; }
+    .enhanced-player-seat:nth-child(2) { transform: rotate(60deg) translateY(-155px) rotate(-60deg) !important; }
+    .enhanced-player-seat:nth-child(3) { transform: rotate(120deg) translateY(-155px) rotate(-120deg) !important; }
+    .enhanced-player-seat:nth-child(4) { transform: rotate(180deg) translateY(-155px) rotate(-180deg) !important; }
+    .enhanced-player-seat:nth-child(5) { transform: rotate(240deg) translateY(-155px) rotate(-240deg) !important; }
+    .enhanced-player-seat:nth-child(6) { transform: rotate(300deg) translateY(-155px) rotate(-300deg) !important; }
+    
+    /* 信息面板更紧凑 */
+    .h-96 {
+        height: 250px !important;
+    }
+    
+    .enhanced-chat-bubble {
+        padding: 0.5rem 0.75rem !important;
+        font-size: 0.8rem !important;
+    }
+}
+
+/* 触摸设备优化 */
+@media (hover: none) and (pointer: coarse) {
+    /* 增大可触摸区域 */
+    .btn {
+        min-height: 44px !important;
+        padding: 0.75rem 1.5rem !important;
+    }
+    
+    /* 卡片悬停效果改为触摸效果 */
+    .hover-card:active {
+        transform: translateY(-2px) !important;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3) !important;
+    }
+    
+    /* 禁用悬停动画 */
+    .hover-card:hover {
+        transform: none !important;
+        box-shadow: none !important;
+    }
+    
+    .hover-card:hover::before {
+        left: -100% !important;
+    }
+    
+    /* 玩家席位点击区域 */
+    .enhanced-player-seat {
+        padding: 0.5rem !important;
+        margin: -0.5rem !important;
+    }
+    
+    /* 导航项增大点击区域 */
+    .menu a {
+        padding: 1rem !important;
+    }
+    
+    /* 表单控件优化 */
+    .select, .input {
+        min-height: 44px !important;
+    }
+    
+    /* 粒子效果完全禁用以优化性能 */
+    .particle-container {
+        display: none !important;
+    }
+}
+
+/* 高密度屏幕优化 */
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+    /* 更细腻的边框 */
+    .border {
+        border-width: 0.5px !important;
+    }
+    
+    /* 更精细的阴影 */
+    .shadow-xl {
+        box-shadow: 0 10px 25px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -2px rgba(0, 0, 0, 0.1) !important;
+    }
+    
+    /* 字体渲染优化 */
+    body {
+        -webkit-font-smoothing: antialiased !important;
+        -moz-osx-font-smoothing: grayscale !important;
+    }
+}
+
+/* 暗黑模式系统偏好 */
+@media (prefers-color-scheme: dark) {
+    /* 强制暗黑主题变量 */
+    :root {
+        color-scheme: dark !important;
+    }
+}
+
+/* 减少动画偏好 */
+@media (prefers-reduced-motion: reduce) {
+    /* 禁用所有动画 */
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+    
+    /* 禁用粒子效果 */
+    .particle {
+        display: none !important;
+    }
+    
+    /* 禁用旋转动画 */
+    .enhanced-round-table::before {
+        animation: none !important;
+    }
+    
+    /* 保留重要的状态指示动画但加速 */
+    .enhanced-pulse-glow {
+        animation-duration: 0.1s !important;
+    }
+}
+
+/* 键盘导航优化 */
+@media (hover: hover) {
+    /* 焦点状态 */
+    button:focus, 
+    .btn:focus,
+    select:focus,
+    input:focus {
+        outline: 2px solid var(--werewolf-gold) !important;
+        outline-offset: 2px !important;
+    }
+    
+    /* 可聚焦元素高亮 */
+    [tabindex]:focus {
+        box-shadow: 0 0 0 2px var(--werewolf-gold) !important;
+    }
+}
+
+/* 打印样式 */
+@media print {
+    /* 隐藏交互元素 */
+    .navbar,
+    .particle-container,
+    button,
+    .btn {
+        display: none !important;
+    }
+    
+    /* 优化打印布局 */
+    body {
+        background: white !important;
+        color: black !important;
+    }
+    
+    .enhanced-stars-bg {
+        background: white !important;
+    }
+    
+    /* 移除阴影和特效 */
+    * {
+        box-shadow: none !important;
+        text-shadow: none !important;
+        background: transparent !important;
+        color: black !important;
+    }
+}
