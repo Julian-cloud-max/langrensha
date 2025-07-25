@@ -8,9 +8,17 @@ function werewolfGame() {
         llmProviders: [],
         newProvider: {
             provider: 'deepseek',
-            modelName: '',
-            apiUrl: '',
+            modelName: 'deepseek-chat',
+            apiUrl: 'https://api.deepseek.com/chat/completions',
             apiKey: '',
+        },
+        providerDefaults: {
+            'deepseek': { apiUrl: 'https://api.deepseek.com/chat/completions', modelName: 'deepseek-chat' },
+            'doubao': { apiUrl: 'https://ark.cn-beijing.volces.com/api/v3/chat/completions', modelName: 'Doubao-pro-4k' },
+            'kimi': { apiUrl: 'https://api.moonshot.cn/v1/chat/completions', modelName: 'moonshot-v1-8k' },
+            'qwen': { apiUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', modelName: 'qwen-plus' },
+            'minmax': { apiUrl: 'https://api.minimax.chat/v1/text/chatcompletion_v2', modelName: 'abab6.5-chat' },
+            'wenxin': { apiUrl: 'https://aip.baidubce.com/rpc/2.0/ai_custom/v1/wenxinworkshop/chat/completions', modelName: 'ERNIE-3.5-8K' },
         },
 
         // 游戏状态
@@ -89,6 +97,14 @@ function werewolfGame() {
 
         // 方法
         init() {
+            this.$watch('newProvider.provider', (newVal) => {
+                const defaults = this.providerDefaults[newVal];
+                if (defaults) {
+                    this.newProvider.apiUrl = defaults.apiUrl;
+                    this.newProvider.modelName = defaults.modelName;
+                }
+            });
+
             this.updateTime();
             setInterval(() => this.updateTime(), 1000);
             this.generateDemoData();
@@ -98,7 +114,7 @@ function werewolfGame() {
                 id: Date.now(),
                 provider: 'deepseek',
                 modelName: 'deepseek-chat',
-                apiUrl: 'https://api.deepseek.com',
+                apiUrl: 'https://api.deepseek.com/chat/completions',
                 apiKey: 'demo-key',
                 status: 'untested' // untested, success, error
             });
@@ -122,17 +138,33 @@ function werewolfGame() {
             this.llmProviders = this.llmProviders.filter(p => p.id !== id);
         },
 
-        testProvider(id) {
+        async testProvider(id) {
             const provider = this.llmProviders.find(p => p.id === id);
             if (provider) {
-                // Simulate API test
-                console.log(`Testing provider: ${provider.modelName}`);
-                // In a real app, you would make an API call here.
-                // For now, we'll just simulate success/failure.
-                const isSuccess = Math.random() > 0.3; // 70% chance of success
-                setTimeout(() => {
-                    provider.status = isSuccess ? 'success' : 'error';
-                }, 1000);
+                provider.status = 'testing';
+                try {
+                    const response = await fetch('http://127.0.0.1:8000/api/v1/chat/completions', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            provider: provider.provider,
+                            api_url: provider.apiUrl,
+                            api_key: provider.apiKey,
+                            model_name: provider.modelName,
+                            messages: [{ role: "user", content: "Hello" }]
+                        }),
+                    });
+
+                    if (response.ok) {
+                        provider.status = 'success';
+                    } else {
+                        provider.status = 'error';
+                    }
+                } catch (error) {
+                    provider.status = 'error';
+                }
             }
         },
 
