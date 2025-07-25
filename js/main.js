@@ -206,7 +206,35 @@ function werewolfGame() {
 
         simulateEnhancedGameplay() {
             if (!this.gameStarted) return;
-            // ... (rest of the simulation logic)
+
+            const alivePlayersWithAI = this.players.filter(p => p.alive && p.assignedModel);
+
+            if (alivePlayersWithAI.length > 0) {
+                const speaker = alivePlayersWithAI[Math.floor(Math.random() * alivePlayersWithAI.length)];
+                const model = this.llmProviders.find(p => p.id === speaker.assignedModel);
+
+                if (model) {
+                    console.log(`${speaker.name} is thinking with ${model.provider} - ${model.modelName}...`);
+                    
+                    // Simulate API call and response
+                    this.players.forEach(p => p.speaking = false);
+                    speaker.speaking = true;
+
+                    setTimeout(() => {
+                        const messages = [
+                            'I have a strong suspicion about who the werewolf is.',
+                            'Let\'s analyze the previous statements carefully.',
+                            'I believe we should vote for the most suspicious person.',
+                            'My analysis indicates that we should be wary of...'
+                        ];
+                        this.addChatMessage('ai', speaker.name, messages[Math.floor(Math.random() * messages.length)]);
+                        speaker.speaking = false;
+                    }, 1500);
+                }
+            }
+
+            // Continue simulation
+            setTimeout(() => this.simulateEnhancedGameplay(), 3000 + Math.random() * 2000);
         },
 
         generateDemoData() {
