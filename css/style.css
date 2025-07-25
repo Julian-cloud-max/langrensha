@@ -29,102 +29,44 @@
             to { background-position: -200px 0; }
         }
         
-        /* 圆桌布局样式 */
-        .round-table {
-            width: 400px;
-            height: 400px;
-            border-radius: 50%;
-            background: radial-gradient(circle, rgba(30, 41, 59, 0.8) 0%, rgba(15, 23, 42, 0.9) 100%);
-            border: 2px solid rgba(251, 191, 36, 0.3);
-            box-shadow: 0 0 50px rgba(251, 191, 36, 0.1);
-        }
-        
-        /* 玩家席位定位 */
-        .player-seat {
-            position: absolute;
-            width: 80px;
-            height: 80px;
-            transform-origin: center;
-        }
-        
-        .player-seat:nth-child(1) { transform: rotate(0deg) translateY(-220px) rotate(0deg); }
-        .player-seat:nth-child(2) { transform: rotate(60deg) translateY(-220px) rotate(-60deg); }
-        .player-seat:nth-child(3) { transform: rotate(120deg) translateY(-220px) rotate(-120deg); }
-        .player-seat:nth-child(4) { transform: rotate(180deg) translateY(-220px) rotate(-180deg); }
-        .player-seat:nth-child(5) { transform: rotate(240deg) translateY(-220px) rotate(-240deg); }
-        .player-seat:nth-child(6) { transform: rotate(300deg) translateY(-220px) rotate(-300deg); }
-        
-        /* 角色图标样式 */
-        .role-icon {
-            filter: drop-shadow(0 0 8px currentColor);
-        }
-        
-        /* 淘汰特效 */
-        .eliminated {
-            filter: grayscale(100%) brightness(0.5);
-            position: relative;
-        }
-        
-        .eliminated::after {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: linear-gradient(45deg, transparent 30%, rgba(220, 38, 38, 0.8) 49%, rgba(220, 38, 38, 0.8) 51%, transparent 70%);
-        }
-        
-        /* 月相动画 */
-        .moon-phase {
-            width: 60px;
-            height: 60px;
-            border-radius: 50%;
-            background: linear-gradient(90deg, #fbbf24 50%, transparent 50%);
-            position: relative;
-            overflow: hidden;
-        }
-        
-        .moon-phase::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            right: 0;
-            width: 30px;
-            height: 60px;
-            background: #0f172a;
-            border-radius: 0 30px 30px 0;
-            transform-origin: left center;
-            animation: moonPhase 8s linear infinite;
-        }
-        
-        @keyframes moonPhase {
-            0% { transform: scaleX(1); }
-            50% { transform: scaleX(0); }
-            100% { transform: scaleX(1); }
-        }
-        
-        /* 对话气泡样式 */
-        .chat-bubble {
-            max-width: 80%;
-            margin: 0.5rem 0;
-            padding: 0.75rem 1rem;
-            border-radius: 1rem;
-            position: relative;
-        }
-        
-        .chat-bubble.ai {
-            background: rgba(59, 130, 246, 0.1);
-            border: 1px solid rgba(59, 130, 246, 0.3);
-            margin-left: 0;
-        }
-        
-        .chat-bubble.system {
-            background: rgba(251, 191, 36, 0.1);
-            border: 1px solid rgba(251, 191, 36, 0.3);
-            margin-left: auto;
-            margin-right: 0;
-        }
+        /* 新的玩家卡片样式 */
+.player-card {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.player-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+}
+
+.eliminated-card {
+    filter: grayscale(80%);
+    opacity: 0.6;
+}
+
+/* 新的对话气泡样式 */
+.chat-bubble-new {
+    max-width: 85%;
+    padding: 0.75rem 1rem;
+    border-radius: 1rem;
+    position: relative;
+    margin-bottom: 0.5rem;
+}
+
+.chat-bubble-new.ai {
+    background: rgba(59, 130, 246, 0.15);
+    border: 1px solid rgba(59, 130, 246, 0.3);
+    border-top-left-radius: 0.25rem;
+    align-self: flex-start;
+}
+
+.chat-bubble-new.system {
+    background: rgba(251, 191, 36, 0.15);
+    border: 1px solid rgba(251, 191, 36, 0.3);
+    border-top-right-radius: 0.25rem;
+    align-self: flex-end;
+    text-align: right;
+}
         
         /* 脉冲动画 */
         @keyframes pulse-glow {

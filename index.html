@@ -262,51 +262,51 @@
                     </div>
                 </div>
 
-                <!-- 圆桌游戏区域 -->
-                <div class="flex flex-col lg:flex-row gap-6">
-                    <!-- 左侧圆桌 -->
-                    <div class="lg:w-2/3">
-                        <div class="relative flex items-center justify-center min-h-[500px]">
-                            <div class="enhanced-round-table relative">
-                                <!-- 6个玩家席位 -->
-                                <template x-for="(player, index) in players" :key="index">
-                                    <div class="enhanced-player-seat" :class="{'enhanced-eliminated': !player.alive}">
-                                        <div class="flex flex-col items-center">
-                                            <div class="avatar mb-2">
-                                                <div class="w-20 h-20 rounded-full role-avatar" 
-                                                     :class="player.role">
-                                                    <img :src="player.avatar" :alt="player.name" />
-                                                </div>
-                                            </div>
-                                            <div class="text-center">
-                                                <div class="text-sm font-bold" :class="{
-                                                    'text-red-400': player.role === 'werewolf',
-                                                    'text-blue-400': player.role === 'seer',
-                                                    'text-purple-400': player.role === 'witch', 
-                                                    'text-green-400': player.role === 'villager'
-                                                }" x-text="player.name"></div>
-                                                <i class="text-xs" :class="{
-                                                    'fas fa-wolf-pack-battalion text-red-400': player.role === 'werewolf',
-                                                    'fas fa-eye text-blue-400': player.role === 'seer',
-                                                    'fas fa-flask text-purple-400': player.role === 'witch',
-                                                    'fas fa-user text-green-400': player.role === 'villager'
-                                                }"></i>
-                                            </div>
-                                            <!-- 状态指示器 -->
-                                            <div class="mt-1 status-indicator" :class="{'speaking': player.alive && player.speaking, 'dead': !player.alive}">
-                                                <div x-show="player.alive && player.speaking" class="enhanced-pulse-glow">
-                                                    <i class="fas fa-microphone text-yellow-400"></i>
-                                                </div>
-                                            </div>
+                                <!-- 游戏主区域: 玩家网格 + 信息面板 -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- 玩家网格 -->
+                    <div class="lg:col-span-2 grid grid-cols-2 md:grid-cols-3 gap-4">
+                        <template x-for="player in players" :key="player.name">
+                            <div class="player-card card bg-slate-800/60 backdrop-blur border border-slate-700/50 transition-all duration-300"
+                                 :class="{ 'eliminated-card': !player.alive }">
+                                <div class="card-body items-center text-center p-4">
+                                    <div class="avatar relative mb-2">
+                                        <div class="w-24 rounded-full ring" :class="{
+                                            'ring-red-500': player.role.includes('werewolf'),
+                                            'ring-blue-500': player.role.includes('seer'),
+                                            'ring-purple-500': player.role.includes('witch'),
+                                            'ring-green-500': player.role.includes('villager'),
+                                            'ring-gray-600': !player.alive,
+                                            'ring-yellow-400 animate-pulse': player.speaking
+                                        }">
+                                            <img :src="player.avatar" :alt="player.name" />
+                                        </div>
+                                        <div x-show="!player.alive" class="absolute top-0 left-0 w-full h-full bg-black/60 rounded-full flex items-center justify-center">
+                                            <i class="fas fa-skull text-3xl text-red-500"></i>
                                         </div>
                                     </div>
-                                </template>
+                                    <h2 class="card-title text-base" x-text="player.name"></h2>
+                                    <div class="flex items-center justify-center space-x-2">
+                                        <i class="fas text-lg" :class="{
+                                            'fa-wolf-pack-battalion text-red-400': player.role.includes('werewolf'),
+                                            'fa-eye text-blue-400': player.role.includes('seer'),
+                                            'fa-flask text-purple-400': player.role.includes('witch'),
+                                            'fa-user text-green-400': player.role.includes('villager')
+                                        }"></i>
+                                        <span class="text-sm capitalize" x-text="player.role"></span>
+                                    </div>
+                                    <div class="badge mt-2" :class="{
+                                        'badge-success': player.alive && !player.speaking,
+                                        'badge-warning': player.speaking,
+                                        'badge-ghost': !player.alive
+                                    }" x-text="player.alive ? (player.speaking ? '发言中' : '存活') : '已淘汰'"></div>
+                                </div>
                             </div>
-                        </div>
+                        </template>
                     </div>
-                    
+
                     <!-- 右侧信息面板 -->
-                    <div class="lg:w-1/3">
+                    <div class="lg:col-span-1 space-y-4">
                         <!-- 发言记录 -->
                         <div class="bg-slate-800/50 backdrop-blur rounded-lg border border-slate-700/50 h-96 flex flex-col">
                             <div class="p-4 border-b border-slate-700/50">
@@ -317,7 +317,7 @@
                             </div>
                             <div class="flex-1 overflow-y-auto p-4 space-y-2" id="chatLog">
                                 <template x-for="(message, index) in chatLog" :key="index">
-                                    <div class="enhanced-chat-bubble" :class="{'ai': message.type === 'ai', 'system': message.type === 'system'}">
+                                    <div class="chat-bubble-new" :class="{'ai': message.type === 'ai', 'system': message.type === 'system'}">
                                         <div class="flex items-start space-x-2">
                                             <div class="avatar avatar-xs">
                                                 <div class="w-6 h-6 rounded-full">
@@ -339,14 +339,14 @@
                         </div>
                         
                         <!-- 事件通知 -->
-                        <div class="bg-slate-800/50 backdrop-blur rounded-lg border border-slate-700/50 mt-4 p-4">
+                        <div class="bg-slate-800/50 backdrop-blur rounded-lg border border-slate-700/50 p-4">
                             <h3 class="text-lg font-bold text-yellow-400 mb-3">
                                 <i class="fas fa-bell mr-2"></i>
                                 关键事件
                             </h3>
                             <div class="space-y-2">
                                 <template x-for="(event, index) in recentEvents" :key="index">
-                                    <div class="alert" :class="{
+                                    <div class="alert text-sm" :class="{
                                         'alert-error': event.type === 'death',
                                         'alert-warning': event.type === 'action',
                                         'alert-info': event.type === 'phase'
