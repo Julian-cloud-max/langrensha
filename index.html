@@ -127,6 +127,9 @@
                                 <button @click="addProvider" class="btn btn-primary">
                                     <i class="fas fa-plus mr-2"></i>添加到列表
                                 </button>
+                                <button @click="saveProviders" class="btn btn-success">
+                                    <i class="fas fa-save mr-2"></i>保存配置
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -225,6 +228,11 @@
                             </div>
                         </div>
                     </template>
+                </div>
+                <div x-show="configTab === 'roles'" class="flex justify-center mt-6">
+                    <button @click="saveRoleAssignments" class="btn btn-success">
+                        <i class="fas fa-save mr-2"></i>保存角色分配
+                    </button>
                 </div>
             </div>
 

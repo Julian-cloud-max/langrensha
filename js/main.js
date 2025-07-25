@@ -33,61 +33,17 @@ function werewolfGame() {
 
         // 玩家数据
         players: [
-            {
-                name: '艾米丽',
-                role: 'werewolf',
-                alive: true,
-                speaking: false,
-                avatar: 'https://i.pinimg.com/736x/f3/a4/b5/f3a4b5056518a1b81a0f0e2d4917112e.jpg',
-                assignedModel: ''
-            },
-            {
-                name: '杰克',
-                role: 'werewolf', 
-                alive: true,
-                speaking: false,
-                avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=face',
-                assignedModel: ''
-            },
-            {
-                name: '索菲亚',
-                role: 'seer',
-                alive: true,
-                speaking: true,
-                avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=face',
-                assignedModel: ''
-            },
-            {
-                name: '莉莉',
-                role: 'witch',
-                alive: true,
-                speaking: false,
-                avatar: 'https://i.pinimg.com/736x/7a/1a/8b/7a1a8b6721644513374d3b943d27a74a.jpg',
-                assignedModel: ''
-            },
-            {
-                name: '汤姆',
-                role: 'villager',
-                alive: true,
-                speaking: false,
-                avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=face',
-                assignedModel: ''
-            },
-            {
-                name: '安娜',
-                role: 'villager',
-                alive: false,
-                speaking: false,
-                avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop&crop=face',
-                assignedModel: ''
-            }
+            { name: '艾米丽', role: 'werewolf', alive: true, speaking: false, avatar: 'https://i.pinimg.com/736x/f3/a4/b5/f3a4b5056518a1b81a0f0e2d4917112e.jpg', assignedModel: '' },
+            { name: '杰克', role: 'werewolf', alive: true, speaking: false, avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=face', assignedModel: '' },
+            { name: '索菲亚', role: 'seer', alive: true, speaking: true, avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=face', assignedModel: '' },
+            { name: '莉莉', role: 'witch', alive: true, speaking: false, avatar: 'https://i.pinimg.com/736x/7a/1a/8b/7a1a8b6721644513374d3b943d27a74a.jpg', assignedModel: '' },
+            { name: '汤姆', role: 'villager', alive: true, speaking: false, avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=face', assignedModel: '' },
+            { name: '安娜', role: 'villager', alive: false, speaking: false, avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop&crop=face', assignedModel: '' }
         ],
 
-        // 聊天记录
+        // 游戏数据
         chatLog: [],
-        // 事件记录
         recentEvents: [],
-        // 历史记录
         gameHistory: [],
 
         // 计算属性
@@ -96,7 +52,7 @@ function werewolfGame() {
         },
 
         // 方法
-        init() {
+        async init() {
             this.$watch('newProvider.provider', (newVal) => {
                 const defaults = this.providerDefaults[newVal];
                 if (defaults) {
@@ -105,24 +61,80 @@ function werewolfGame() {
                 }
             });
 
+            await this.loadProviders();
+            await this.loadRoleAssignments();
+
             this.updateTime();
             setInterval(() => this.updateTime(), 1000);
             this.generateDemoData();
             this.createParticles();
-            // Demo provider
-            this.llmProviders.push({
-                id: Date.now(),
-                provider: 'deepseek',
-                modelName: 'deepseek-chat',
-                apiUrl: 'https://api.deepseek.com/chat/completions',
-                apiKey: 'demo-key',
-                status: 'untested' // untested, success, error
-            });
+        },
+
+        async loadProviders() {
+            try {
+                const response = await fetch('http://127.0.0.1:8000/api/v1/providers');
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.length > 0) {
+                        this.llmProviders = data;
+                    }
+                }
+            } catch (error) {
+                console.error('Failed to load providers:', error);
+            }
+        },
+
+        async saveProviders() {
+            try {
+                await fetch('http://127.0.0.1:8000/api/v1/providers', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(this.llmProviders)
+                });
+                alert('供应商配置已保存！');
+            } catch (error) {
+                console.error('Failed to save providers:', error);
+                alert('保存失败，请检查后端服务是否运行。');
+            }
+        },
+
+        async loadRoleAssignments() {
+            try {
+                const response = await fetch('http://127.0.0.1:8000/api/v1/roles/assignments');
+                if (response.ok) {
+                    const assignments = await response.json();
+                    this.players.forEach(p => {
+                        if (assignments[p.name]) {
+                            p.assignedModel = assignments[p.name];
+                        }
+                    });
+                }
+            } catch (error) {
+                console.error('Failed to load role assignments:', error);
+            }
+        },
+
+        async saveRoleAssignments() {
+            const assignments = this.players.reduce((acc, p) => {
+                acc[p.name] = p.assignedModel;
+                return acc;
+            }, {});
+            try {
+                await fetch('http://127.0.0.1:8000/api/v1/roles/assignments', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(assignments)
+                });
+                alert('角色分配已保存！');
+            } catch (error) {
+                console.error('Failed to save role assignments:', error);
+                alert('保存失败，请检查后端服务是否运行。');
+            }
         },
 
         addProvider() {
             if (!this.newProvider.modelName || !this.newProvider.apiUrl || !this.newProvider.apiKey) {
-                alert('请填写所有字段');
+                alert('请填写所有必填字段');
                 return;
             }
             this.llmProviders.push({
@@ -130,8 +142,7 @@ function werewolfGame() {
                 ...this.newProvider,
                 status: 'untested'
             });
-            // Reset form
-            this.newProvider = { provider: 'deepseek', modelName: '', apiUrl: '', apiKey: '' };
+            // Do not reset the form, so user can add multiple similar providers
         },
 
         deleteProvider(id) {
@@ -145,9 +156,7 @@ function werewolfGame() {
                 try {
                     const response = await fetch('http://127.0.0.1:8000/api/v1/chat/completions', {
                         method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                        },
+                        headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
                             provider: provider.provider,
                             api_url: provider.apiUrl,
@@ -156,12 +165,7 @@ function werewolfGame() {
                             messages: [{ role: "user", content: "Hello" }]
                         }),
                     });
-
-                    if (response.ok) {
-                        provider.status = 'success';
-                    } else {
-                        provider.status = 'error';
-                    }
+                    provider.status = response.ok ? 'success' : 'error';
                 } catch (error) {
                     provider.status = 'error';
                 }
@@ -180,7 +184,7 @@ function werewolfGame() {
 
         updateTime() {
             const now = new Date();
-            this.currentTime = now.getHours().toString().padStart(2, '0') + ':' + 
+            this.currentTime = now.getHours().toString().padStart(2, '0') + ':' +
                              now.getMinutes().toString().padStart(2, '0');
         },
 
@@ -222,15 +226,12 @@ function werewolfGame() {
             // Scroll to bottom
             setTimeout(() => {
                 const chatLog = document.getElementById('chatLog');
-                if(chatLog) chatLog.scrollTop = chatLog.scrollHeight;
+                if (chatLog) chatLog.scrollTop = chatLog.scrollHeight;
             }, 100);
         },
 
         addEvent(type, message) {
-            this.recentEvents.unshift({
-                type,
-                message
-            });
+            this.recentEvents.unshift({ type, message });
             if (this.recentEvents.length > 5) {
                 this.recentEvents.pop();
             }
@@ -238,50 +239,51 @@ function werewolfGame() {
 
         simulateEnhancedGameplay() {
             if (!this.gameStarted) return;
-
             const alivePlayersWithAI = this.players.filter(p => p.alive && p.assignedModel);
-
             if (alivePlayersWithAI.length > 0) {
                 const speaker = alivePlayersWithAI[Math.floor(Math.random() * alivePlayersWithAI.length)];
-                const model = this.llmProviders.find(p => p.id === speaker.assignedModel);
-
+                const model = this.llmProviders.find(p => p.id === parseInt(speaker.assignedModel));
                 if (model) {
                     console.log(`${speaker.name} is thinking with ${model.provider} - ${model.modelName}...`);
-                    
-                    // Simulate API call and response
                     this.players.forEach(p => p.speaking = false);
                     speaker.speaking = true;
-
                     setTimeout(() => {
                         const messages = [
-                            'I have a strong suspicion about who the werewolf is.',
-                            'Let\'s analyze the previous statements carefully.',
-                            'I believe we should vote for the most suspicious person.',
-                            'My analysis indicates that we should be wary of...'
+                            '我强烈怀疑狼人是谁。',
+                            '我们来仔细分析一下之前的发言。',
+                            '我认为我们应该投票给最可疑的人。',
+                            '我的分析表明我们应该警惕...'
                         ];
                         this.addChatMessage('ai', speaker.name, messages[Math.floor(Math.random() * messages.length)]);
                         speaker.speaking = false;
                     }, 1500);
                 }
             }
-
-            // Continue simulation
             setTimeout(() => this.simulateEnhancedGameplay(), 3000 + Math.random() * 2000);
         },
 
         generateDemoData() {
-            // ... (rest of the demo data generation)
+            // This function now correctly populates the gameHistory array.
+            if (this.gameHistory.length > 0) return;
+            for (let i = 1; i <= 5; i++) {
+                this.gameHistory.push({
+                    id: i,
+                    date: new Date(Date.now() - i * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+                    winner: Math.random() > 0.5 ? 'villager' : 'werewolf',
+                    duration: Math.floor(Math.random() * 30) + 15,
+                    rounds: Math.floor(Math.random() * 5) + 2,
+                    messages: Math.floor(Math.random() * 60) + 20,
+                    eliminations: Math.floor(Math.random() * 4) + 2
+                });
+            }
         },
 
         createParticles() {
             const container = document.getElementById('particleContainer');
             if (!container) return;
-            // 创建初始粒子
             for (let i = 0; i < 50; i++) {
                 this.createParticle(container);
             }
-            
-            // 定期创建新粒子
             setInterval(() => {
                 if (container.children.length < 100) {
                     this.createParticle(container);
@@ -292,15 +294,10 @@ function werewolfGame() {
         createParticle(container) {
             const particle = document.createElement('div');
             particle.className = 'particle';
-            
-            // 随机位置和延迟
             particle.style.left = Math.random() * 100 + '%';
             particle.style.animationDelay = Math.random() * 10 + 's';
             particle.style.animationDuration = (8 + Math.random() * 4) + 's';
-            
             container.appendChild(particle);
-            
-            // 动画结束后移除粒子
             particle.addEventListener('animationend', () => {
                 particle.remove();
             });
@@ -308,8 +305,6 @@ function werewolfGame() {
 
         playSound(soundType) {
             if (!this.soundEnabled) return;
-            
-            // 音效映射表
             const soundMap = {
                 'werewolf_kill': 'https://www.soundjay.com/misc/sounds/bell.wav',
                 'witch_poison': 'https://www.soundjay.com/misc/sounds/beep.wav',
@@ -320,7 +315,6 @@ function werewolfGame() {
                 'eliminate': 'https://www.soundjay.com/misc/sounds/explosion.wav',
                 'victory': 'https://www.soundjay.com/misc/sounds/victory.wav'
             };
-            
             try {
                 const audio = new Audio(soundMap[soundType] || soundMap['click']);
                 audio.volume = 0.3;
@@ -339,10 +333,8 @@ function werewolfGame() {
                 const audioContext = new (window.AudioContext || window.webkitAudioContext)();
                 const oscillator = audioContext.createOscillator();
                 const gainNode = audioContext.createGain();
-                
                 oscillator.connect(gainNode);
                 gainNode.connect(audioContext.destination);
-                
                 const soundParams = {
                     'werewolf_kill': { frequency: 150, type: 'sawtooth', duration: 0.8 },
                     'witch_poison': { frequency: 300, type: 'square', duration: 0.3 },
@@ -353,15 +345,11 @@ function werewolfGame() {
                     'eliminate': { frequency: 100, type: 'sawtooth', duration: 1.5 },
                     'victory': { frequency: 500, type: 'sine', duration: 2.0 }
                 };
-                
                 const params = soundParams[soundType] || soundParams['vote'];
-                
                 oscillator.type = params.type;
                 oscillator.frequency.value = params.frequency;
-                
                 gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
                 gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + params.duration);
-                
                 oscillator.start(audioContext.currentTime);
                 oscillator.stop(audioContext.currentTime + params.duration);
             } catch (error) {
@@ -375,31 +363,88 @@ function werewolfGame() {
         },
 
         switchPhase(newPhase) {
-            // ... (rest of the phase switching logic)
+            const oldPhase = this.gamePhase;
+            this.gamePhase = newPhase;
+            if (newPhase.includes('白天')) {
+                this.playSound('day_start');
+                this.roundInfo = `第${this.currentRound}天 - 讨论投票阶段`;
+            } else if (newPhase.includes('黑夜')) {
+                this.playSound('night_start');
+                this.roundInfo = `第${this.currentRound}夜 - 特殊角色行动`;
+            }
+            this.animatePhaseTransition(oldPhase, newPhase);
         },
 
         animatePhaseTransition(oldPhase, newPhase) {
-            // ... (rest of the phase transition animation logic)
+            const transitionElement = document.createElement('div');
+            transitionElement.className = 'phase-transition';
+            transitionElement.innerHTML = `
+                <div class="phase-transition-content">
+                    <h2 class="phase-old">${oldPhase}</h2>
+                    <div class="phase-arrow">→</div>
+                    <h2 class="phase-new">${newPhase}</h2>
+                </div>
+            `;
+            transitionElement.style.cssText = `
+                position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+                background: rgba(15, 23, 42, 0.95); display: flex;
+                align-items: center; justify-content: center; z-index: 9999;
+                animation: phaseTransitionFade 2s ease-in-out;
+            `;
+            document.body.appendChild(transitionElement);
+            setTimeout(() => {
+                transitionElement.remove();
+            }, 2000);
         },
 
         animatePlayerAction(playerName, actionType) {
-            // ... (rest of the player action animation logic)
+            const player = this.players.find(p => p.name === playerName);
+            if (!player) return;
+            this.playSound(actionType);
+            this.addEvent('action', `${playerName} ${this.getActionDescription(actionType)}`);
+            this.createActionEffect(playerName, actionType);
         },
 
         getActionDescription(actionType) {
-            // ... (rest of the action description logic)
+            const descriptions = {
+                'werewolf_kill': '发动了致命攻击', 'witch_poison': '使用了毒药',
+                'witch_heal': '使用了解药', 'seer_check': '进行了占卜',
+                'vote': '投出了一票', 'eliminate': '被投票淘汰'
+            };
+            return descriptions[actionType] || '进行了神秘行动';
         },
 
         createActionEffect(playerName, actionType) {
-            // ... (rest of the action effect logic)
+            const effectElement = document.createElement('div');
+            effectElement.className = 'action-effect';
+            effectElement.innerHTML = this.getActionIcon(actionType);
+            effectElement.style.cssText = `
+                position: fixed; top: 50%; left: 50%;
+                transform: translate(-50%, -50%); font-size: 3rem;
+                color: ${this.getActionColor(actionType)};
+                text-shadow: 0 0 20px currentColor; z-index: 1000;
+                animation: actionEffect 1.5s ease-out forwards; pointer-events: none;
+            `;
+            document.body.appendChild(effectElement);
+            setTimeout(() => {
+                effectElement.remove();
+            }, 1500);
         },
 
         getActionIcon(actionType) {
-            // ... (rest of the action icon logic)
+            const icons = {
+                'werewolf_kill': '🐺', 'witch_poison': '☠️', 'witch_heal': '💚',
+                'seer_check': '👁️', 'vote': '🗳️', 'eliminate': '💀'
+            };
+            return icons[actionType] || '✨';
         },
 
         getActionColor(actionType) {
-            // ... (rest of the action color logic)
+            const colors = {
+                'werewolf_kill': '#dc2626', 'witch_poison': '#7c3aed', 'witch_heal': '#10b981',
+                'seer_check': '#3b82f6', 'vote': '#fbbf24', 'eliminate': '#6b7280'
+            };
+            return colors[actionType] || '#fbbf24';
         }
     }
 }
