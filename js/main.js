@@ -10,7 +10,7 @@ function werewolfGame() {
             provider: 'deepseek',
             modelName: 'deepseek-chat',
             apiUrl: 'https://api.deepseek.com/chat/completions',
-            apiKey: '',
+            apiKey: ''
         },
         providerDefaults: {
             'deepseek': { apiUrl: 'https://api.deepseek.com/chat/completions', modelName: 'deepseek-chat' },
@@ -23,6 +23,7 @@ function werewolfGame() {
 
         // 游戏状态
         gameStarted: false,
+        isProcessingPhase: false,
         gamePhase: '白天讨论',
         currentRound: 1,
         currentTime: '00:00',
@@ -62,11 +63,11 @@ function werewolfGame() {
             });
 
             await this.loadProviders();
-            await this.loadRoleAssignments();
+            await this.loadLlmAssignments();
+            await this.loadGameHistory();
 
             this.updateTime();
             setInterval(() => this.updateTime(), 1000);
-            this.generateDemoData();
             this.createParticles();
         },
 
@@ -98,9 +99,9 @@ function werewolfGame() {
             }
         },
 
-        async loadRoleAssignments() {
+        async loadLlmAssignments() {
             try {
-                const response = await fetch('http://127.0.0.1:8000/api/v1/roles/assignments');
+                const response = await fetch('http://127.0.0.1:8000/api/v1/llm/assignments');
                 if (response.ok) {
                     const assignments = await response.json();
                     this.players.forEach(p => {
@@ -110,24 +111,81 @@ function werewolfGame() {
                     });
                 }
             } catch (error) {
-                console.error('Failed to load role assignments:', error);
+                console.error('Failed to load LLM assignments:', error);
             }
         },
 
-        async saveRoleAssignments() {
+        async loadGameHistory() {
+            try {
+                const response = await fetch('http://127.0.0.1:8000/api/v1/game/history');
+                if (response.ok) {
+                    const data = await response.json();
+                    this.gameHistory = data.map(game => ({
+                        id: game.id,
+                        date: game.date,
+                        winner: game.winner,
+                        duration: game.duration,
+                        rounds: game.rounds,
+                        messages: game.messages,
+                        eliminations: game.eliminations,
+                        players: game.players,
+                        game_log: game.game_log
+                    }));
+                }
+            } catch (error) {
+                console.error('Failed to load game history:', error);
+                this.generateDemoData(); // 如果加载失败，使用演示数据
+            }
+        },
+
+        async deleteGameHistory(gameId) {
+            if (confirm(`确定要删除第 ${gameId} 局游戏记录吗？`)) {
+                try {
+                    const response = await fetch(`http://127.0.0.1:8000/api/v1/game/history/${gameId}`, {
+                        method: 'DELETE'
+                    });
+                    if (response.ok) {
+                        await this.loadGameHistory();
+                        this.addEvent('system', '系统', '游戏记录已删除');
+                    }
+                } catch (error) {
+                    console.error('Failed to delete game history:', error);
+                }
+            }
+        },
+
+        async clearGameHistory() {
+            if (confirm('确定要清空所有游戏历史记录吗？此操作不可恢复！')) {
+                try {
+                    const response = await fetch('http://127.0.0.1:8000/api/v1/game/history', {
+                        method: 'DELETE'
+                    });
+                    if (response.ok) {
+                        this.gameHistory = [];
+                        this.addEvent('system', '系统', '所有游戏历史已清空');
+                    }
+                } catch (error) {
+                    console.error('Failed to clear game history:', error);
+                }
+            }
+        },
+
+        async saveLlmAssignments() {
             const assignments = this.players.reduce((acc, p) => {
-                acc[p.name] = p.assignedModel;
+                if (p.assignedModel) { // Only save if a model is assigned
+                    acc[p.name] = p.assignedModel;
+                }
                 return acc;
             }, {});
             try {
-                await fetch('http://127.0.0.1:8000/api/v1/roles/assignments', {
+                await fetch('http://127.0.0.1:8000/api/v1/llm/assignments', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(assignments)
                 });
-                alert('角色分配已保存！');
+                alert('AI模型分配已保存！');
             } catch (error) {
-                console.error('Failed to save role assignments:', error);
+                console.error('Failed to save LLM assignments:', error);
                 alert('保存失败，请检查后端服务是否运行。');
             }
         },
@@ -137,12 +195,14 @@ function werewolfGame() {
                 alert('请填写所有必填字段');
                 return;
             }
+            
             this.llmProviders.push({
                 id: Date.now(),
                 ...this.newProvider,
                 status: 'untested'
             });
-            // Do not reset the form, so user can add multiple similar providers
+            // Reset secretKey for security, but keep other fields for convenience
+            this.newProvider.secretKey = '';
         },
 
         deleteProvider(id) {
@@ -153,17 +213,22 @@ function werewolfGame() {
             const provider = this.llmProviders.find(p => p.id === id);
             if (provider) {
                 provider.status = 'testing';
+                
+                const requestBody = {
+                    provider: provider.provider,
+                    api_url: provider.apiUrl,
+                    api_key: provider.apiKey,
+                    model_name: provider.modelName,
+                    messages: [{ role: "user", content: "Hello" }]
+                };
+
+                
+
                 try {
                     const response = await fetch('http://127.0.0.1:8000/api/v1/chat/completions', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            provider: provider.provider,
-                            api_url: provider.apiUrl,
-                            api_key: provider.apiKey,
-                            model_name: provider.modelName,
-                            messages: [{ role: "user", content: "Hello" }]
-                        }),
+                        body: JSON.stringify(requestBody),
                     });
                     provider.status = response.ok ? 'success' : 'error';
                 } catch (error) {
@@ -188,12 +253,110 @@ function werewolfGame() {
                              now.getMinutes().toString().padStart(2, '0');
         },
 
-        startGame() {
-            this.gameStarted = true;
-            this.addChatMessage('system', '系统', '游戏开始！');
-            this.addEvent('phase', '游戏正式开始');
-            this.playSound('day_start');
-            this.simulateEnhancedGameplay();
+        async startGame() {
+            // ... (existing code for checks and starting the game) ...
+            try {
+                const response = await fetch('http://127.0.0.1:8000/api/v1/game/start', { method: 'POST' });
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Failed to start game');
+                }
+                const data = await response.json();
+                this.currentPage = 'game';
+                this.gameStarted = true;
+                this.updateGameState(data.game_state);
+                this.addEvent('phase', '游戏正式开始');
+                this.playSound('day_start');
+
+                // Clear any existing intervals and start the main game loop
+                if (this.gameLoopInterval) clearInterval(this.gameLoopInterval);
+                this.gameLoopInterval = setInterval(() => this.nextPhase(), 2000); // Main game loop, every 2 seconds
+
+            } catch (error) {
+                console.error('Error starting game:', error);
+                alert(`游戏启动失败: ${error.message}`);
+            }
+        },
+
+        async nextPhase() {
+            if (!this.gameStarted || this.isProcessingPhase) return;
+            this.isProcessingPhase = true;
+
+            try {
+                const response = await fetch('http://127.0.0.1:8000/api/v1/game/next_phase', { method: 'POST' });
+                if (response.ok) {
+                    const state = await response.json();
+                    this.updateGameState(state);
+
+                    if (state.status === 'finished') {
+                        this.gameStarted = false;
+                        clearInterval(this.gameLoopInterval);
+                        this.addEvent('phase', `游戏结束! ${state.winner} 胜利!`)
+                        this.playSound('victory');
+                    }
+                } else {
+                    const errorData = await response.json();
+                    console.error('Failed to advance phase:', errorData.detail);
+                    // Stop the loop on critical error
+                    clearInterval(this.gameLoopInterval);
+                }
+            } catch (error) {
+                console.error('Error in game loop:', error);
+                clearInterval(this.gameLoopInterval);
+            }
+
+            this.isProcessingPhase = false;
+        },
+
+        async fetchGameState() {
+            if (!this.gameStarted) return;
+            try {
+                const response = await fetch('http://127.0.0.1:8000/api/v1/game/state');
+                if (response.ok) {
+                    const state = await response.json();
+                    this.updateGameState(state);
+                } else {
+                    console.error('Failed to fetch game state:', response.statusText);
+                }
+            } catch (error) {
+                console.error('Error fetching game state:', error);
+            }
+        },
+
+        updateGameState(state) {
+            // Update players
+            state.players.forEach(playerState => {
+                const player = this.players.find(p => p.name === playerState.id);
+                if (player) {
+                    player.alive = playerState.is_alive;
+                    player.role = playerState.role;
+                }
+            });
+
+            // Update game info
+            this.gamePhase = state.current_phase;
+            this.currentRound = state.day_number;
+            this.alivePlayers = state.players.filter(p => p.is_alive).length;
+            this.roundInfo = `第${state.day_number}天 - ${state.current_phase}`;
+
+            // Update chat log
+            if (state.game_log.length > this.chatLog.length) {
+                const newLogEntries = state.game_log.slice(this.chatLog.length);
+                newLogEntries.forEach(entry => {
+                    // Simple parsing of the log entry. This can be improved.
+                    const parts = entry.split(':');
+                    const name = parts.length > 1 ? parts[0].trim() : 'system';
+                    const content = parts.length > 1 ? parts.slice(1).join(':').trim() : entry;
+                    this.addChatMessage('system', name, content);
+                });
+            }
+
+            if (state.status === 'finished') {
+                this.gameStarted = false;
+                clearInterval(this.gameStateInterval);
+                this.addEvent('phase', `游戏结束! ${state.winner} 胜利!`)
+                this.playSound('victory');
+            }
         },
 
         pauseGame() {
@@ -262,18 +425,88 @@ function werewolfGame() {
             setTimeout(() => this.simulateEnhancedGameplay(), 3000 + Math.random() * 2000);
         },
 
+        viewGameDetails(game) {
+            // 创建模态框显示游戏详情
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 bg-black/80 flex items-center justify-center z-50';
+            modal.innerHTML = `
+                <div class="bg-slate-800 rounded-lg p-6 max-w-4xl max-h-[80vh] overflow-y-auto">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-2xl font-bold text-yellow-400">游戏详情</h2>
+                        <button @click="modal.remove()" class="btn btn-ghost btn-sm">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <h3 class="font-bold text-gray-300 mb-2">游戏信息</h3>
+                            <p>ID: ${game.id}</p>
+                            <p>日期: ${game.date}</p>
+                            <p>持续时间: ${game.duration} 分钟</p>
+                            <p>回合数: ${game.rounds}</p>
+                            <p>获胜方: ${game.winner === 'werewolves' ? '狼人' : game.winner === 'villagers' ? '村民' : '未知'}</p>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-gray-300 mb-2">玩家阵容</h3>
+                            <div class="space-y-1">
+                                ${game.players.map(p => `
+                                    <span class="badge ${p.role === 'werewolf' ? 'badge-error' : p.role === 'seer' ? 'badge-info' : p.role === 'witch' ? 'badge-warning' : 'badge-success'}">
+                                        ${p.name} - ${p.role} ${p.is_alive ? '(存活)' : '(淘汰)'}
+                                    </span>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h3 class="font-bold text-gray-300 mb-2">游戏日志</h3>
+                        <div class="bg-slate-700 p-4 rounded max-h-96 overflow-y-auto">
+                            ${game.game_log.map(log => `<div class="text-sm mb-1">${log}</div>`).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            
+            // 添加关闭功能
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) modal.remove();
+            });
+            
+            // 添加ESC关闭
+            const escListener = (e) => {
+                if (e.key === 'Escape') {
+                    modal.remove();
+                    document.removeEventListener('keydown', escListener);
+                }
+            };
+            document.addEventListener('keydown', escListener);
+        },
+
         generateDemoData() {
-            // This function now correctly populates the gameHistory array.
+            // 仅在加载失败时使用演示数据
             if (this.gameHistory.length > 0) return;
-            for (let i = 1; i <= 5; i++) {
+            for (let i = 1; i <= 3; i++) {
                 this.gameHistory.push({
-                    id: i,
+                    id: `demo_${i}`,
                     date: new Date(Date.now() - i * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-                    winner: Math.random() > 0.5 ? 'villager' : 'werewolf',
+                    winner: Math.random() > 0.5 ? 'villagers' : 'werewolves',
                     duration: Math.floor(Math.random() * 30) + 15,
                     rounds: Math.floor(Math.random() * 5) + 2,
                     messages: Math.floor(Math.random() * 60) + 20,
-                    eliminations: Math.floor(Math.random() * 4) + 2
+                    eliminations: Math.floor(Math.random() * 4) + 2,
+                    players: [
+                        {name: '艾米丽', role: 'werewolf', is_alive: Math.random() > 0.5},
+                        {name: '杰克', role: 'werewolf', is_alive: Math.random() > 0.5},
+                        {name: '索菲亚', role: 'seer', is_alive: Math.random() > 0.5},
+                        {name: '莉莉', role: 'witch', is_alive: Math.random() > 0.5},
+                        {name: '汤姆', role: 'villager', is_alive: Math.random() > 0.5},
+                        {name: '安娜', role: 'villager', is_alive: Math.random() > 0.5}
+                    ],
+                    game_log: ['游戏开始！', '第1天 - 黑夜降临。', '狼人经过讨论，最终决定攻击 索菲亚。'],
+                    start_time: new Date().toISOString(),
+                    end_time: new Date().toISOString()
                 });
             }
         },

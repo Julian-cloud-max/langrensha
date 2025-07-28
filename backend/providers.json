@@ -1,0 +1,50 @@
+[
+    {
+        "id": 1753671237347,
+        "provider": "deepseek",
+        "modelName": "deepseek-chat",
+        "apiUrl": "https://api.deepseek.com/chat/completions",
+        "apiKey": "sk-50f426abbdc0467fb3cd494a9cbd443f",
+        "status": "success"
+    },
+    {
+        "id": 1753671347783,
+        "provider": "kimi",
+        "modelName": "moonshot-v1-8k",
+        "apiUrl": "https://api.moonshot.cn/v1/chat/completions",
+        "apiKey": "sk-6kY2IvvaoAcUgQYlcCYeU6GOLaNooXMZ1IVLdFkQl7baCehx",
+        "status": "success"
+    },
+    {
+        "id": 1753671375967,
+        "provider": "qwen",
+        "modelName": "qwen-plus",
+        "apiUrl": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+        "apiKey": "sk-c260f243d59c4a7cb645950b898703af",
+        "status": "success"
+    },
+    {
+        "id": 1753690132579,
+        "provider": "doubao",
+        "modelName": "ep-20250710014031-x42zp",
+        "apiUrl": "https://ark.cn-beijing.volces.com/api/v3/chat/completions",
+        "apiKey": "cbbced4a-64c9-44f3-9434-e922dca7e1b8",
+        "status": "success"
+    },
+    {
+        "id": 1753692846744,
+        "provider": "wenxin",
+        "modelName": "ERNIE-3.5-8K",
+        "apiUrl": "https://aip.baidubce.com/rpc/2.0/ai_custom/v1/wenxinworkshop/chat/completions",
+        "apiKey": "bce-v3/ALTAK-wZIn1mKDwn2dhUfGA66nV/582402e585a2b872e17d04214541390a29db12ab",
+        "status": "success"
+    },
+    {
+        "id": 1753696130013,
+        "provider": "minmax",
+        "modelName": "abab6.5-chat",
+        "apiUrl": "https://api.minimax.chat/v1/text/chatcompletion_v2",
+        "apiKey": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJHcm91cE5hbWUiOiLmopPmupAiLCJVc2VyTmFtZSI6Iuaik-a6kCIsIkFjY291bnQiOiIiLCJTdWJqZWN0SUQiOiIxOTQ3OTkyMTc0NzIxMjQ1OTcxIiwiUGhvbmUiOiIxOTEyMDU0NzMxMyIsIkdyb3VwSUQiOiIxOTQ3OTkyMTc0NzEyODU3MzYzIiwiUGFnZU5hbWUiOiIiLCJNYWlsIjoiIiwiQ3JlYXRlVGltZSI6IjIwMjUtMDctMjQgMTk6MDM6NDYiLCJUb2tlblR5cGUiOjEsImlzcyI6Im1pbmltYXgifQ.OLOzJVJ04jVvP_dkX918sbDNtwssO2x2lMEKiftXKxIx4dxGChbd5mDl9G-DWex7X15BXskNV-tPd3-Nt_4zc9ydafrXcqvBFGTKpXYN_k268tw2S5HUFnqZJXbKU4B2r2tx4zGQxYMRh6wCL4L8a76OY1W62WA1R0wbA65Z1iTrTM0ufsfbpvviXwBPuhJ0h3KOhCB-gy47BtGpuqSIQRazkGpUOcOmqN-mKtPkjCIUKa8ZLmjaGiFBx5KyedtAGJb8eY7xOr3NVg6tCrHDnvnRTVs7cT5d0M0zqt0OJUW3-JDiIRhBXd7_XsLnVY9Ba_rk2XE_I_PPE9SqMMPP5w",
+        "status": "success"
+    }
+]
