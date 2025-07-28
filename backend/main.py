@@ -1,6 +1,6 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
-from typing import List, Dict, Optional
+from typing import List, Dict, Optional, Union
 from fastapi.middleware.cors import CORSMiddleware
 import json
 import os
@@ -82,6 +82,9 @@ class GameState(BaseModel):
     private_info: Dict[str, str] = {}
     night_events: Dict[str, str] = {}
     speaking_order: List[str] = []
+    witch_id: Optional[str] = None
+    witch_has_antidote: bool = True
+    witch_has_poison: bool = True
 
 class GameHistory(BaseModel):
     id: str
@@ -91,7 +94,7 @@ class GameHistory(BaseModel):
     rounds: int
     messages: int
     eliminations: int
-    players: List[Dict[str, str]]
+    players: List[Dict[str, Union[str, bool]]]
     game_log: List[str]
     start_time: str
     end_time: str
@@ -167,6 +170,11 @@ async def start_game():
     global game_start_time
     game_start_time = datetime.now().isoformat()
     game_state = GameState(players=players, day_number=0, current_phase="initial", game_log=["游戏开始！"], winner=None, status="running")
+    witch = next((p for p in players if p.role == 'witch'), None)
+    if witch:
+        game_state.witch_id = witch.id
+        game_state.witch_has_antidote = True
+        game_state.witch_has_poison = True
     load_game_history()
     logger.info("--- NEW GAME STARTED ---")
     return {"message": "Game started successfully!", "game_state": game_state.dict()}
@@ -261,6 +269,13 @@ async def next_phase():
                 game_state.game_log.append(f"天亮了。昨晚, {attacked_player_name} 被淘汰了。")
         else:
             game_state.game_log.append("天亮了。昨晚是个平安夜。")
+
+        poisoned_player_name = game_state.night_events.get("poisoned")
+        if poisoned_player_name:
+            poisoned_player = next((p for p in game_state.players if p.name == poisoned_player_name), None)
+            if poisoned_player:
+                poisoned_player.is_alive = False
+                game_state.game_log.append(f"此外, {poisoned_player_name} 也被淘汰了。")
         game_state.night_events = {}
         if not check_game_over():
             game_state.current_phase = "day_speak"
@@ -354,6 +369,12 @@ async def process_night_phase():
                     logger.error(f"LLM call failed for {leader_wolf.name} final decision: {e}")
         else:
             game_state.game_log.append("狼人之间未能形成有效提名，无人被攻击。")
+
+    # --- Witch Action ---
+    witch = next((p for p in game_state.players if p.id == game_state.witch_id and p.is_alive), None)
+    if witch:
+        await process_witch_action(witch)
+
     seer = next((p for p in game_state.players if p.role == 'seer' and p.is_alive), None)
     if seer:
         llm_info = active_llm_adapters.get(seer.id)
@@ -377,6 +398,54 @@ async def process_night_phase():
                     else: game_state.game_log.append(f"预言家选择的目标 {target_name} 无效。")
                 else: game_state.game_log.append("预言家未能做出有效决定。")
             except Exception as e: game_state.game_log.append(f"预言家行动时出现错误: {str(e)}"); logger.error(f"LLM call failed for {seer.name}: {e}")
+
+async def process_witch_action(witch: Player):
+    global game_state
+    if not game_state: return
+
+    llm_info = active_llm_adapters.get(witch.id)
+    if not llm_info: return
+
+    attacked_player_name = game_state.night_events.get("attacked")
+    
+    # --- Antidote Decision ---
+    if game_state.witch_has_antidote and attacked_player_name:
+        prompt = f"昨晚 {attacked_player_name} 被狼人攻击了。你有一瓶解药，要使用吗？请回答`是`或`否`。"
+        system_prompt = "你是女巫。"
+        request = ChatCompletionRequest(provider=llm_info['config']['provider'], api_url=llm_info['config']['apiUrl'], api_key=llm_info['config']['apiKey'], model_name=llm_info['config']['modelName'], messages=[Message(role="user", content=prompt)], system=system_prompt)
+        logger.info(f"PROMPT for {witch.name} (Witch Antidote):\n{prompt}")
+        try:
+            adapter = llm_info['adapter']
+            response = await adapter.chat_completion(request)
+            logger.info(f"RESPONSE for {witch.name}:\n{json.dumps(response, ensure_ascii=False, indent=2)}")
+            if isinstance(response, dict) and 'choices' in response and response['choices']:
+                decision = response['choices'][0]['message']['content'].strip()
+                if '是' in decision:
+                    game_state.night_events.pop("attacked", None) # Remove the attack
+                    game_state.witch_has_antidote = False
+                    game_state.game_log.append(f"女巫使用了灵药，救活了 {attacked_player_name}。")
+        except Exception as e:
+            logger.error(f"LLM call failed for {witch.name} antidote decision: {e}")
+
+    # --- Poison Decision ---
+    if game_state.witch_has_poison:
+        living_players_names = [p.name for p in game_state.players if p.is_alive and p.id != witch.id]
+        prompt = f"你有一瓶毒药，要对其中一名玩家使用吗？如果想使用，请直接返回玩家名字。如果不使用，请回答`不使用`。可选择的玩家有: {living_players_names}"
+        system_prompt = "你是女巫。"
+        request = ChatCompletionRequest(provider=llm_info['config']['provider'], api_url=llm_info['config']['apiUrl'], api_key=llm_info['config']['apiKey'], model_name=llm_info['config']['modelName'], messages=[Message(role="user", content=prompt)], system=system_prompt)
+        logger.info(f"PROMPT for {witch.name} (Witch Poison):\n{prompt}")
+        try:
+            adapter = llm_info['adapter']
+            response = await adapter.chat_completion(request)
+            logger.info(f"RESPONSE for {witch.name}:\n{json.dumps(response, ensure_ascii=False, indent=2)}")
+            if isinstance(response, dict) and 'choices' in response and response['choices']:
+                target_name = response['choices'][0]['message']['content'].strip()
+                if target_name != '不使用' and target_name in living_players_names:
+                    game_state.night_events["poisoned"] = target_name
+                    game_state.witch_has_poison = False
+                    game_state.game_log.append(f"女巫使用了毒药。")
+        except Exception as e:
+            logger.error(f"LLM call failed for {witch.name} poison decision: {e}")
 
 async def run_single_speech_turn():
     global game_state
