@@ -34,12 +34,12 @@ function werewolfGame() {
 
         // 玩家数据
         players: [
-            { name: '艾米丽', role: 'werewolf', alive: true, speaking: false, avatar: 'https://i.pinimg.com/736x/f3/a4/b5/f3a4b5056518a1b81a0f0e2d4917112e.jpg', assignedModel: '' },
-            { name: '杰克', role: 'werewolf', alive: true, speaking: false, avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=face', assignedModel: '' },
-            { name: '索菲亚', role: 'seer', alive: true, speaking: true, avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=face', assignedModel: '' },
-            { name: '莉莉', role: 'witch', alive: true, speaking: false, avatar: 'https://i.pinimg.com/736x/7a/1a/8b/7a1a8b6721644513374d3b943d27a74a.jpg', assignedModel: '' },
-            { name: '汤姆', role: 'villager', alive: true, speaking: false, avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=face', assignedModel: '' },
-            { name: '安娜', role: 'villager', alive: false, speaking: false, avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop&crop=face', assignedModel: '' }
+            { name: '艾米丽', role: 'werewolf', alive: true, speaking: false, avatar: 'https://i.pinimg.com/736x/f3/a4/b5/f3a4b5056518a1b81a0f0e2d4917112e.jpg', assignedModel: '', memory_summary: '', showMemory: false },
+            { name: '杰克', role: 'werewolf', alive: true, speaking: false, avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=face', assignedModel: '', memory_summary: '', showMemory: false },
+            { name: '索菲亚', role: 'seer', alive: true, speaking: true, avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=face', assignedModel: '', memory_summary: '', showMemory: false },
+            { name: '莉莉', role: 'witch', alive: true, speaking: false, avatar: 'https://i.pinimg.com/736x/7a/1a/8b/7a1a8b6721644513374d3b943d27a74a.jpg', assignedModel: '', memory_summary: '', showMemory: false },
+            { name: '汤姆', role: 'villager', alive: true, speaking: false, avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=face', assignedModel: '', memory_summary: '', showMemory: false },
+            { name: '安娜', role: 'villager', alive: false, speaking: false, avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop&crop=face', assignedModel: '', memory_summary: '', showMemory: false }
         ],
 
         // 游戏数据
@@ -52,6 +52,8 @@ function werewolfGame() {
             return this.llmProviders.filter(p => p.status === 'success');
         },
 
+        gameSocket: null,
+
         // 方法
         async init() {
             this.$watch('newProvider.provider', (newVal) => {
@@ -63,6 +65,7 @@ function werewolfGame() {
             });
 
             await this.loadProviders();
+            await this.loadRoleAssignments();
             await this.loadLlmAssignments();
             await this.loadGameHistory();
 
@@ -74,39 +77,44 @@ function werewolfGame() {
         async loadProviders() {
             try {
                 const response = await fetch('http://127.0.0.1:8000/api/v1/providers');
-                if (response.ok) {
-                    const data = await response.json();
-                    if (data.length > 0) {
-                        this.llmProviders = data;
-                    }
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
                 }
+                const data = await response.json();
+                this.llmProviders = data.map(p => ({ ...p, status: p.status || 'untested' }));
             } catch (error) {
                 console.error('Failed to load providers:', error);
+                alert('无法加载模型供应商配置，请检查后端服务是否运行。将使用空列表。');
+                this.llmProviders = [];
             }
         },
 
-        async saveProviders() {
+        async loadRoleAssignments() {
             try {
-                await fetch('http://127.0.0.1:8000/api/v1/providers', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(this.llmProviders)
-                });
-                alert('供应商配置已保存！');
+                const response = await fetch('http://127.0.0.1:8000/api/v1/roles/assignments');
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                const assignments = await response.json();
+                if (Object.keys(assignments).length > 0) {
+                    this.players.forEach(player => {
+                        if (assignments[player.name]) {
+                            player.role = assignments[player.name];
+                        }
+                    });
+                }
             } catch (error) {
-                console.error('Failed to save providers:', error);
-                alert('保存失败，请检查后端服务是否运行。');
+                console.error('Failed to load role assignments:', error);
             }
         },
 
         async loadLlmAssignments() {
             try {
                 const response = await fetch('http://127.0.0.1:8000/api/v1/llm/assignments');
-                if (response.ok) {
-                    const assignments = await response.json();
-                    this.players.forEach(p => {
-                        if (assignments[p.name]) {
-                            p.assignedModel = assignments[p.name];
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                const assignments = await response.json();
+                if (Object.keys(assignments).length > 0) {
+                    this.players.forEach(player => {
+                        if (assignments[player.name]) {
+                            player.assignedModel = assignments[player.name];
                         }
                     });
                 }
@@ -115,94 +123,35 @@ function werewolfGame() {
             }
         },
 
-        async loadGameHistory() {
+        async saveProviders() {
             try {
-                const response = await fetch('http://127.0.0.1:8000/api/v1/game/history');
-                if (response.ok) {
-                    const data = await response.json();
-                    this.gameHistory = data.map(game => ({
-                        id: game.id,
-                        date: game.date,
-                        winner: game.winner,
-                        duration: game.duration,
-                        rounds: game.rounds,
-                        messages: game.messages,
-                        eliminations: game.eliminations,
-                        players: game.players,
-                        game_log: game.game_log
-                    }));
-                }
-            } catch (error) {
-                console.error('Failed to load game history:', error);
-                this.generateDemoData(); // 如果加载失败，使用演示数据
-            }
-        },
-
-        async deleteGameHistory(gameId) {
-            if (confirm(`确定要删除第 ${gameId} 局游戏记录吗？`)) {
-                try {
-                    const response = await fetch(`http://127.0.0.1:8000/api/v1/game/history/${gameId}`, {
-                        method: 'DELETE'
-                    });
-                    if (response.ok) {
-                        await this.loadGameHistory();
-                        this.addEvent('system', '系统', '游戏记录已删除');
-                    }
-                } catch (error) {
-                    console.error('Failed to delete game history:', error);
-                }
-            }
-        },
-
-        async clearGameHistory() {
-            if (confirm('确定要清空所有游戏历史记录吗？此操作不可恢复！')) {
-                try {
-                    const response = await fetch('http://127.0.0.1:8000/api/v1/game/history', {
-                        method: 'DELETE'
-                    });
-                    if (response.ok) {
-                        this.gameHistory = [];
-                        this.addEvent('system', '系统', '所有游戏历史已清空');
-                    }
-                } catch (error) {
-                    console.error('Failed to clear game history:', error);
-                }
-            }
-        },
-
-        async saveLlmAssignments() {
-            const assignments = this.players.reduce((acc, p) => {
-                if (p.assignedModel) { // Only save if a model is assigned
-                    acc[p.name] = p.assignedModel;
-                }
-                return acc;
-            }, {});
-            try {
-                await fetch('http://127.0.0.1:8000/api/v1/llm/assignments', {
+                const response = await fetch('http://127.0.0.1:8000/api/v1/providers', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(assignments)
+                    body: JSON.stringify(this.llmProviders),
                 });
-                alert('AI模型分配已保存！');
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Failed to save providers');
+                }
+                alert('模型供应商配置已保存！');
             } catch (error) {
-                console.error('Failed to save LLM assignments:', error);
-                alert('保存失败，请检查后端服务是否运行。');
+                console.error('Error saving providers:', error);
+                alert(`保存失败: ${error.message}`);
             }
         },
 
         addProvider() {
-            if (!this.newProvider.modelName || !this.newProvider.apiUrl || !this.newProvider.apiKey) {
-                alert('请填写所有必填字段');
+            if (!this.newProvider.apiKey || !this.newProvider.apiUrl || !this.newProvider.modelName) {
+                alert('请填写所有必填字段！');
                 return;
             }
-            
             this.llmProviders.push({
                 id: Date.now(),
                 ...this.newProvider,
                 status: 'untested'
             });
-            // Reset secretKey for security, but keep other fields for convenience
-            this.newProvider.secretKey = '';
+            this.newProvider.apiKey = '';
         },
 
         deleteProvider(id) {
@@ -211,50 +160,105 @@ function werewolfGame() {
 
         async testProvider(id) {
             const provider = this.llmProviders.find(p => p.id === id);
-            if (provider) {
-                provider.status = 'testing';
-                
-                const requestBody = {
-                    provider: provider.provider,
-                    api_url: provider.apiUrl,
-                    api_key: provider.apiKey,
-                    model_name: provider.modelName,
-                    messages: [{ role: "user", content: "Hello" }]
-                };
+            if (!provider) return;
 
-                
+            provider.status = 'testing';
 
-                try {
-                    const response = await fetch('http://127.0.0.1:8000/api/v1/chat/completions', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(requestBody),
-                    });
-                    provider.status = response.ok ? 'success' : 'error';
-                } catch (error) {
+            try {
+                const response = await fetch('http://127.0.0.1:8000/api/v1/providers/test', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(provider),
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+                    provider.status = 'success';
+                } else {
                     provider.status = 'error';
+                    alert(`测试失败: ${result.detail || '未知错误'}`);
                 }
+            } catch (error) {
+                provider.status = 'error';
+                console.error('Error testing provider:', error);
+                alert(`测试连接时发生错误: ${error.message}`);
             }
         },
 
-        getRoleDescription(role) {
-            const descriptions = {
-                'werewolf': '夜间行动，团队合作',
-                'seer': '夜间查验，获取信息',
-                'witch': '拥有解药和毒药',
-                'villager': '普通村民，推理投票'
+        setupWebSocket() {
+            const socketUrl = 'ws://127.0.0.1:8000/ws/game';
+            if (this.gameSocket && this.gameSocket.readyState === WebSocket.OPEN) {
+                console.log("WebSocket is already connected.");
+                return;
+            }
+            this.gameSocket = new WebSocket(socketUrl);
+
+            this.gameSocket.onopen = (event) => {
+                console.log("WebSocket connection established.");
+                this.addEvent('system', '成功连接到游戏服务器。');
+                // If we are reconnecting to an ongoing game, fetch the latest state
+                if (this.currentPage === 'game') {
+                    this.fetchGameState();
+                }
             };
-            return descriptions[role] || '未知角色';
+
+            this.gameSocket.onmessage = (event) => {
+                const message = JSON.parse(event.data);
+                switch (message.type) {
+                    case 'state_update':
+                        this.updateGameState(message.data);
+                        break;
+                    case 'player_speaking':
+                        this.handlePlayerSpeaking(message.data);
+                        break;
+                    case 'player_spoke':
+                        this.handlePlayerSpoke(message.data);
+                        break;
+                    case 'key_event':
+                        this.addEvent(message.data.type, message.data.message);
+                        break;
+                    case 'game_over':
+                        this.handleGameOver(message.data);
+                        break;
+                }
+            };
+
+            this.gameSocket.onclose = (event) => {
+                console.log("WebSocket connection closed. Attempting to reconnect in 3 seconds...");
+                this.addEvent('system', '与游戏服务器的连接已断开，正在尝试重新连接...');
+                setTimeout(() => {
+                    this.setupWebSocket(); // Reconnect
+                }, 3000);
+            };
+
+            this.gameSocket.onerror = (error) => {
+                console.error("WebSocket error:", error);
+                this.addEvent('system', '连接出现错误，请检查网络和服务器状态。');
+                // The onclose event will usually fire after an error, triggering the reconnect logic.
+            };
         },
 
-        updateTime() {
-            const now = new Date();
-            this.currentTime = now.getHours().toString().padStart(2, '0') + ':' +
-                             now.getMinutes().toString().padStart(2, '0');
+        async fetchGameState() {
+            try {
+                const response = await fetch('http://127.0.0.1:8000/api/v1/game/state');
+                if (response.ok) {
+                    const state = await response.json();
+                    this.updateGameState(state);
+                    console.log("Successfully fetched and restored game state after reconnecting.");
+                } else {
+                    console.error('Failed to fetch game state after reconnecting.');
+                    this.currentPage = 'config'; // If we can't get state, go back to config
+                    this.gameStarted = false;
+                }
+            } catch (error) {
+                console.error('Error fetching game state:', error);
+                this.currentPage = 'config';
+                this.gameStarted = false;
+            }
         },
 
         async startGame() {
-            // ... (existing code for checks and starting the game) ...
             try {
                 const response = await fetch('http://127.0.0.1:8000/api/v1/game/start', { method: 'POST' });
                 if (!response.ok) {
@@ -268,9 +272,7 @@ function werewolfGame() {
                 this.addEvent('phase', '游戏正式开始');
                 this.playSound('day_start');
 
-                // Clear any existing intervals and start the main game loop
-                if (this.gameLoopInterval) clearInterval(this.gameLoopInterval);
-                this.gameLoopInterval = setInterval(() => this.nextPhase(), 2000); // Main game loop, every 2 seconds
+                this.setupWebSocket();
 
             } catch (error) {
                 console.error('Error starting game:', error);
@@ -308,19 +310,54 @@ function werewolfGame() {
             this.isProcessingPhase = false;
         },
 
-        async fetchGameState() {
-            if (!this.gameStarted) return;
-            try {
-                const response = await fetch('http://127.0.0.1:8000/api/v1/game/state');
-                if (response.ok) {
-                    const state = await response.json();
-                    this.updateGameState(state);
-                } else {
-                    console.error('Failed to fetch game state:', response.statusText);
-                }
-            } catch (error) {
-                console.error('Error fetching game state:', error);
+        handleGameOver(state) {
+            this.gameStarted = false;
+            this.updateGameState(state);
+            this.addEvent('phase', `游戏结束! ${state.winner} 胜利!`)
+            this.playSound('victory');
+            this.loadGameHistory(); // Refresh history
+        },
+
+        handlePlayerSpeaking(data) {
+            const player = this.players.find(p => p.name === data.name);
+            if (player) {
+                this.players.forEach(p => p.speaking = false);
+                player.speaking = true;
             }
+        },
+
+        handlePlayerSpoke(data) {
+            const player = this.players.find(p => p.name === data.name);
+            if (player) {
+                player.speaking = false;
+                this.typewriter(player, data.content);
+            }
+        },
+
+        typewriter(player, text) {
+            let i = 0;
+            const speed = 50; // milliseconds per character
+            const message = {
+                type: 'ai',
+                name: player.name,
+                time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+                content: '',
+                avatar: player.avatar
+            };
+            this.chatLog.push(message);
+
+            const typing = () => {
+                if (i < text.length) {
+                    message.content += text.charAt(i);
+                    i++;
+                    this.$nextTick(() => {
+                        const chatLogEl = document.getElementById('chatLog');
+                        if (chatLogEl) chatLogEl.scrollTop = chatLogEl.scrollHeight;
+                    });
+                    setTimeout(typing, speed);
+                }
+            }
+            typing();
         },
 
         updateGameState(state) {
@@ -330,6 +367,7 @@ function werewolfGame() {
                 if (player) {
                     player.alive = playerState.is_alive;
                     player.role = playerState.role;
+                    player.memory_summary = playerState.memory_summary;
                 }
             });
 
@@ -339,21 +377,20 @@ function werewolfGame() {
             this.alivePlayers = state.players.filter(p => p.is_alive).length;
             this.roundInfo = `第${state.day_number}天 - ${state.current_phase}`;
 
-            // Update chat log
+            // Update chat log incrementally
             if (state.game_log.length > this.chatLog.length) {
                 const newLogEntries = state.game_log.slice(this.chatLog.length);
                 newLogEntries.forEach(entry => {
-                    // Simple parsing of the log entry. This can be improved.
                     const parts = entry.split(':');
                     const name = parts.length > 1 ? parts[0].trim() : 'system';
                     const content = parts.length > 1 ? parts.slice(1).join(':').trim() : entry;
-                    this.addChatMessage('system', name, content);
+                    this.addChatMessage(name === 'system' ? 'system' : 'ai', name, content);
                 });
             }
 
             if (state.status === 'finished') {
                 this.gameStarted = false;
-                clearInterval(this.gameStateInterval);
+                clearInterval(this.gameLoopInterval);
                 this.addEvent('phase', `游戏结束! ${state.winner} 胜利!`)
                 this.playSound('victory');
             }

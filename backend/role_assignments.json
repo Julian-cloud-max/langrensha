@@ -1,8 +1,8 @@
 {
-    "艾米丽": "werewolf",
-    "杰克": "werewolf",
-    "索菲亚": "seer",
-    "莉莉": "witch",
-    "汤姆": "villager",
-    "安娜": "villager"
+    "Player1": "werewolf",
+    "Player2": "werewolf",
+    "Player3": "seer",
+    "Player4": "witch",
+    "Player5": "villager",
+    "Player6": "villager"
 }
