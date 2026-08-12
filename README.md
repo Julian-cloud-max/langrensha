@@ -1,96 +1,95 @@
-# AI 狼人杀观察游戏
+# AI 狼人杀 · AionUI 团队模式重构版 🐺
 
-这是一个基于大型语言模型（LLM）的狼人杀模拟器，旨在提供一个观察 AI 在复杂社交推理游戏中行为的平台。在这个游戏中，所有玩家角色都由可配置的 AI 模型扮演，用户可以作为观察者，观看 AI 之间的博弈过程。
+一个基于 **AionUI Team Mode（法官 = Leader、玩家 = Teammate）** 架构重构的
+多模型 AI 狼人杀平台：多个 AI 模型坐在不同座位上，由 AI 法官主持对局，
+每个玩家独立思考、独立记忆，中间公共区实时直播全部流程，最终由法官判定胜负。
 
-## ✨ 功能特性
+> 这是原 `langrensha` 项目的重构版：全新后端引擎 + 全新 UI。
+> 规则引擎参考开源项目 [AIWolfGame](https://github.com/hikariming/AIWolfGame)（MIT）。
 
-- **多模型支持**: 可通过配置，接入多种遵循 OpenAI API 格式的大语言模型，例如 DeepSeek, Kimi, 豆包，通义千问等。
-- **灵活的角色与模型分配**: 用户可以为游戏中的每个角色（狼人、预言家、女巫、村民）分配不同的 AI 模型，观察不同模型在特定角色下的表现。
-- **实时游戏观察**: 游戏进程通过 WebSocket 实时推送到前端，用户可以清晰地看到每个角色的发言、投票以及游戏状态的每一次变化。
-- **详细的事件与日志**: 游戏中的所有关键事件，如夜晚行动、玩家发言、投票结果等，都会被记录并展示在界面上。
-- **游戏历史追溯**: 所有完成的游戏都会被记录下来，方便用户随时回顾和分析过往的对局。
-- **动态视觉效果**: 前端界面包含了一些视觉特效，以增强观看体验。
+## ✨ 特性
 
-## 🚀 技术栈
+- **法官 = Leader**：法官由独立 AI 模型扮演，负责分发身份牌、主持昼夜流程、
+  公布结果、判定胜负，是整局游戏的调度中枢。
+- **多模型混战**：支持 DeepSeek、Kimi、通义千问、豆包、OpenAI、OpenRouter、
+  Ollama 等一切 OpenAI 兼容接口；每局至少 2 个模型，可自由分配到不同座位。
+- **独立思考区**：每个座位是独立 Agent，拥有独立提示词、私密信息和记忆摘要；
+  点击任意座位可打开它的思考面板，查看每一次的推理与决策。
+- **公共直播区**：圆桌中央实时滚动法官播报、玩家发言、投票、死亡与胜负。
+- **完整狼人杀流程**：6/8/9/12 人板子，狼人夜间合议、预言家查验、女巫用药、
+  守卫守夜、猎人开枪、白天发言、投票放逐、平票 PK、遗言。
+- **胜负判定**：屠边规则——狼人全灭则好人胜；狼人数 ≥ 好人数则狼人胜。
+- **历史复盘**：每局结束自动存档，可回看完整事件流与每个玩家的思考记录。
 
-- **后端**:
-  - **Python 3.9+**
-  - **FastAPI**: 高性能的 Web 框架，用于构建 API 和 WebSocket 服务。
-  - **Pydantic**: 用于数据验证和模型定义。
-  - **Uvicorn**: ASGI 服务器。
-
-- **前端**:
-  - **HTML5, CSS3, JavaScript (ES6+)**
-  - **Tailwind CSS**: 一个功能类优先的 CSS 框架。
-  - **DaisyUI**: 基于 Tailwind CSS 的组件库。
-  - **Alpine.js**: 一个轻量级的 JavaScript 框架，用于构建交互式界面。
-  - **Font Awesome**: 提供图标。
-
-## 🎮 如何开始
-
-### 1. 环境准备
-
-- 安装 [Python 3.9](https://www.python.org/downloads/) 或更高版本。
-- (可选) 创建并激活一个 Python 虚拟环境。
-
-  ```bash
-  python -m venv venv
-  # Windows
-  .\venv\Scripts\activate
-  # macOS/Linux
-  source venv/bin/activate
-  ```
-
-### 2. 安装依赖
-
-进入 `backend` 目录，并安装所需的 Python 包：
+## 🚀 快速开始
 
 ```bash
-cd backend
 pip install -r requirements.txt
+python -m uvicorn backend.main:app --port 8000
 ```
 
-### 3. 运行后端服务
+浏览器打开 <http://127.0.0.1:8000>。
 
-在 `backend` 目录下，启动 FastAPI 应用：
+### 使用步骤
 
-```bash
-uvicorn main:app --reload
+1. **配置模型**（设置 → 模型配置）：添加至少 2 个不同模型并点击"测试"，
+   状态变为 `success` 即可使用。
+2. **分配座位**（设置 → 座位与法官）：选择板子（6/8/9/12 人），
+   为每个座位选择模型，并为法官（Leader）选择模型。
+3. **开始对局**：点击"保存并开局"，法官自动分发身份牌并开始昼夜循环。
+4. **观察**：中央公共区看全场直播；点击任意座位打开独立思考面板；
+   对局结束弹窗宣布胜负，可在"历史"中复盘。
+
+## 🎮 板子与规则
+
+| 板子 | 配置 |
+|---|---|
+| 6 人 | 2 狼 · 1 预言家 · 1 女巫 · 2 村民 |
+| 8 人 | 3 狼 · 1 预言家 · 1 女巫 · 3 村民 |
+| 9 人 | 3 狼 · 1 预言家 · 1 女巫 · 1 猎人 · 3 村民 |
+| 12 人 | 4 狼 · 1 预言家 · 1 女巫 · 1 猎人 · 1 守卫 · 4 村民 |
+
+- 狼人夜间先各自提议，由狼队 Leader 决定最终击杀目标。
+- 女巫首夜可自救，解药与毒药各一次，同一晚不能同时使用。
+- 守卫不能连续两晚守同一人；被守护者不受狼刀影响。
+- 猎人被狼杀或放逐时可开枪（被毒杀不能开枪）。
+- 首夜及白天放逐有遗言。
+- 平票进入 PK：平票者补充发言后仅对平票者重新投票，仍平票则平安日。
+
+## 🗂️ 目录结构
+
+```
+backend/
+  main.py       FastAPI 入口：REST + WebSocket + 静态服务
+  engine.py     游戏引擎：状态机、规则、法官编排
+  agents.py     法官 Agent 与玩家 Agent（提示词、独立思考记录）
+  llm.py        OpenAI 兼容客户端
+  roles.py      角色与板子配置
+  store.py      本地 JSON 持久化
+frontend/
+  index.html / css/ / js/   全新前端（无构建依赖）
+docs/
+  ARCHITECTURE.md   AionUI 团队模式映射说明
 ```
 
-服务将在 `http://127.0.0.1:8000` 上运行。
+## 🧠 架构设计（与 AionUI Team Mode 的对应关系）
 
-### 4. 打开前端页面
+| AionUI Team Mode | 本项目 |
+|---|---|
+| Lead Agent（调度者） | 法官（Judge Agent） |
+| Teammate Agent（成员） | 玩家座位（每个座位一个独立 Agent） |
+| 任务板（Task Board） | 引擎的 phase/sub_phase 状态机 |
+| 信箱（Mailbox） | 引擎按阶段向指定座位派发行动请求 |
+| 共享工作区 | 公共区日志（public_log）与全局游戏状态 |
+| 唤醒管线（Wake Pipeline） | 收到任务后加载上下文 → 思考 → 回传结果 |
+| Leader 收尾复查 | 法官在每个阶段后播报并决定下一步 |
+| 独立记忆 | 每座位独立的 memory_summary + 思考记录 |
 
-直接在浏览器中打开项目根目录下的 `index.html` 文件。
+详见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
-### 5. 配置并开始游戏
+## 📜 开源致谢
 
-1.  **模型配置**:
-    - 在“模型配置” -> “模型供应商配置”页面，添加您想要使用的 LLM 的信息（API 地址、API 密钥、模型名称）。
-    - 添加后，点击“测试”按钮以确保 API 连接正常。状态变为 `success` 才可用于游戏。
-    - 点击“保存配置”以保存您的供应商列表。
+- 规则体系与板子配置参考 [AIWolfGame](https://github.com/hikariming/AIWolfGame)（MIT License）
+- 多 Agent 编排模式参考 [AionUi](https://github.com/iOfficeAI/AionUi)（Apache-2.0）的 Team Mode
+- 原项目仓库：[Julian-cloud-max/langrensha](https://github.com/Julian-cloud-max/langrensha)
 
-2.  **角色分配**:
-    - 切换到“角色模型分配”标签页。
-    - 为每个游戏角色从下拉列表中选择一个已经测试成功的 AI 模型。
-    - 点击“保存角色分配”。
-
-3.  **开始游戏**:
-    - 导航到“开始游戏”页面。
-    - 点击“开始游戏”按钮，游戏将自动进行。
-
-## 📝 开发说明
-
-- **后端代码**: 位于 `backend` 目录。
-  - `main.py`: 核心应用逻辑，包含所有 API 端点和 WebSocket 处理。
-  - `llm_adapters/`: 包含用于与不同 LLM 提供商交互的适配器。
-  - `*.json`: 用于存储配置和游戏数据的文件。
-- **前端代码**:
-  - `index.html`: 主页面结构。
-  - `css/`: 存放自定义样式表。
-  - `js/main.js`: 核心前端逻辑，使用 Alpine.js 编写。
-
-## 🤝 贡献
-
-欢迎对本项目进行贡献！如果您有任何想法或建议，请随时提出 Issue 或提交 Pull Request。
