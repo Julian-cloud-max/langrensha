@@ -447,10 +447,46 @@ function renderSeatsTab() {
   $("#saveSeats").addEventListener("click", async () => saveSeatsConfig(false));
   $("#startSeats").addEventListener("click", async () => saveSeatsConfig(true));
   syncSeats();
+  syncSeatConfigFromDom();
+  updateModelCount();
+}
+
+function syncSeatConfigFromDom() {
+  const judgeSel = $("#judgeSel");
+  if (judgeSel) {
+    state.seatsCfg.judge.provider_id = Number(judgeSel.value) || 0;
+  }
+  document.querySelectorAll(".seat-provider").forEach((sel) => {
+    const idx = Number(sel.dataset.idx);
+    if (state.seatsCfg.seats[idx]) {
+      state.seatsCfg.seats[idx].provider_id = Number(sel.value) || 0;
+    }
+  });
+  document.querySelectorAll(".seat-name").forEach((input) => {
+    const idx = Number(input.dataset.idx);
+    if (state.seatsCfg.seats[idx]) {
+      state.seatsCfg.seats[idx].name = input.value.trim() || `${idx + 1}号位`;
+    }
+  });
 }
 
 async function saveSeatsConfig(start) {
   try {
+    syncSeatConfigFromDom();
+    if (state.providers.length < 2) {
+      toast("请先在「模型配置」中添加并保存至少 2 个模型", true);
+      return;
+    }
+    const missing = [];
+    state.seatsCfg.seats.forEach((s, i) => {
+      if (!s.provider_id) missing.push(`${i + 1}号位`);
+    });
+    if (!state.seatsCfg.judge.provider_id) missing.push("法官");
+    if (missing.length) {
+      toast(`以下位置未选择模型：${missing.join("、")}`, true);
+      return;
+    }
+    await api("/api/providers", { method: "POST", body: JSON.stringify(state.providers) });
     await api("/api/seats", { method: "POST", body: JSON.stringify(state.seatsCfg) });
     if (start) {
       await api("/api/game/start", { method: "POST" });

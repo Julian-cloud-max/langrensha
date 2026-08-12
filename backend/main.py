@@ -185,11 +185,18 @@ async def start_game():
         cfg = store.load_seats()
         if not cfg:
             raise HTTPException(status_code=400, detail="请先配置座位与法官")
+        if not providers:
+            raise HTTPException(status_code=400, detail="模型尚未保存，请先在「模型配置」中添加并保存至少 2 个模型")
 
         provider_map = {p["id"]: p for p in providers}
-        for seat in cfg["seats"] + [cfg["judge"]]:
+        missing = []
+        for seat in cfg["seats"]:
             if seat["provider_id"] not in provider_map:
-                raise HTTPException(status_code=400, detail="存在未配置的模型")
+                missing.append(f"座位「{seat['name']}」")
+        if cfg["judge"]["provider_id"] not in provider_map:
+            missing.append("法官")
+        if missing:
+            raise HTTPException(status_code=400, detail="存在未配置的模型：" + "、".join(missing))
 
         combos = set()
         for seat in cfg["seats"] + [cfg["judge"]]:
