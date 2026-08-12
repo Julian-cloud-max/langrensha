@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+*.log
+.venv/
+venv/
+
+# Data（本地运行时生成）
+backend/data/providers.json
+backend/data/seats.json
+backend/data/history.json
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+

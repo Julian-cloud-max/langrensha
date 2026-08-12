@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 狼人杀 · AionUI 团队模式</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div id="app" class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-logo">🐺</span>
+        <div>
+          <h1>AI 狼人杀</h1>
+          <p>AionUI 团队模式 · 法官即 Leader</p>
+        </div>
+      </div>
+      <div class="topbar-center">
+        <nav class="nav">
+          <button data-view="setup" class="nav-btn active">⚙️ 设置</button>
+          <button data-view="game" class="nav-btn">🎮 对局</button>
+          <button data-view="history" class="nav-btn">📜 历史</button>
+        </nav>
+      </div>
+      <div class="topbar-right">
+        <span id="phasePill" class="pill">准备中</span>
+        <span id="wsDot" class="ws-dot" title="连接状态"></span>
+      </div>
+    </header>
+
+    <main id="main" class="main"></main>
+
+    <div id="drawer" class="drawer hidden"></div>
+    <div id="overlay" class="overlay hidden"></div>
+    <div id="toast" class="toast hidden"></div>
+  </div>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
+
